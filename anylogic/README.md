@@ -1,0 +1,63 @@
+# Modelo AnyLogic: `TaxisTaha/TaxisTaha.alp`
+
+Esta carpeta contiene el modelo de AnyLogic que se entrega, su generador y su validador.
+
+| Archivo | Para qué sirve |
+|---|---|
+| `TaxisTaha/TaxisTaha.alp` | **Modelo AnyLogic** (formato 8.9). Esta es la carpeta del modelo que se sube. |
+| `generar_alp.py` | Genera `TaxisTaha.alp` desde Python. Si cambias algo aquí, vuelve a correrlo. |
+| `validar_alp.py` | Revisa el `.alp` sin AnyLogic: XML, bloques, conectores, compilación del código Java con `javac` y una corrida que compara contra Taha. |
+| `guia_implementacion_anylogic.md` | Guía paso a paso (sirve para agregar la animación con Space Markup o para rehacer el modelo a mano). |
+
+## Cómo abrirlo
+
+1. AnyLogic → `File → Open…` → selecciona `anylogic/TaxisTaha/TaxisTaha.alp`.
+   - Si AnyLogic avisa que el archivo es de **otra versión**, acepta la conversión.
+   - Si da **cualquier error al abrir o al compilar**, copia el mensaje completo (o toma una captura)
+     y pásamelo para corregir el generador.
+2. En el panel *Projects*, haz clic derecho sobre un experimento → **Run**:
+   - `E1_CompaniaIndividual`: c = 2, λ = 8, sin límite
+   - `E2_Consolidada`: c = 4, λ = 16, sin límite
+   - `E3_ListaLimitada`: c = 4, λ = 16, N = 10
+3. Cada corrida dura **1050 h** de modelo: 50 h de calentamiento y 1000 h de estado estable. Usa el
+   botón de velocidad (×10, ×100 o *virtual time*) para que termine rápido.
+4. Al terminar, haz clic en las variables `WqMin`, `WsMin`, `LqProm`, `LsProm`, `utilizacionPct`,
+   `perdidosPct` y `lambdaEf` para ver sus valores. Compáralos con la tabla del README principal.
+   La función `teorico(k)` da el valor exacto de Taha para los parámetros de la corrida
+   (k: 0 = Wq min, 1 = Lq, 2 = Ws min, 3 = Ls, 4 = utilización %, 5 = % perdidos).
+
+## Qué trae el modelo
+
+- **Agentes:** `Main`, `Cliente` (variable `tLlegada`) y `Taxi`.
+- **Parámetros de Main:** `numTaxis`, `tasaLlamadas`, `limiteSistema` (0 = sin límite), `mediaViajeMin` y `calentamiento`.
+- **Diagrama de flujo:** `fuente → filtroLimite → tmsLlegada → servicioTaxis (+ taxis) → tmeSalida → sinkAtendidos`,
+  más `filtroLimite (F) → sinkPerdidos`.
+  - `fuente`: llegadas Poisson con `exponential(tasaLlamadas)` en horas.
+  - `filtroLimite`: deja pasar si `limiteSistema == 0 || nSis < limiteSistema`.
+  - `servicioTaxis`: cola FIFO de capacidad máxima; viaje de `exponential(1.0 / mediaViajeMin)` minutos con 1 taxi del `ResourcePool` `taxis` (capacidad `numTaxis`).
+- **Estadísticas** con eliminación del calentamiento: Wq, Ws, Lq y Ls (promedios en el tiempo), utilización, % perdidos y λ efectiva.
+- **Gráficas:**
+  - `plotTransitorio`: Lq(t) y taxis ocupados contra Lq teórico, en una ventana de 50 h (Unidad 3.1 y 3.3).
+  - `plotEstable`: Wq acumulado contra Wq de Taha, % perdidos y utilización durante toda la corrida.
+
+## Validación hecha sin AnyLogic (`python3 anylogic/validar_alp.py`)
+
+| Experimento | Wq (min) modelo | Taha | Lq modelo | Taha | % perdidos | Taha |
+|---|---|---|---|---|---|---|
+| E1 | 21.42 | 21.36 | 2.863 | 2.844 | 0 | 0 |
+| E2 | 8.96 | 8.94 | 2.387 | 2.386 | 0 | 0 |
+| E3 | 4.56 | 4.49 | 1.172 | 1.154 | 3.62 | 3.57 |
+
+(El código Java extraído del `.alp`, ejecutado durante 20 000 h. La función `teorico(k)` reproduce a Taha con error < 0.2 %.)
+
+## Pendiente dentro de AnyLogic (animación)
+
+El `.alp` todavía **no** incluye Space Markup, porque ese formato no se pudo verificar sin AnyLogic.
+Para agregar la animación 2D/3D (5–10 min), sigue la guía, §3 y §4:
+
+1. Dibuja `nodoEntrada` (PointNode), `zonaEspera` (RectangularNode con 6 attractors), `baseTaxis`,
+   `zonaViaje` y los `Path` que los conectan.
+2. En `fuente`, pon *Location of arrival* = `nodoEntrada`. En `servicioTaxis`, pon *Agent location (queue)* =
+   `zonaEspera` y *Agent location (delay)* = `zonaViaje`. En `taxis`, pon *Home location* = `baseTaxis`.
+3. Asigna la figura 3D de persona a `Cliente` y la de automóvil a `Taxi`.
+4. Guarda con **File → Save** y sube la carpeta `TaxisTaha/` actualizada.

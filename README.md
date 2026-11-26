@@ -4,9 +4,11 @@
 **Herramientas:** AnyLogic (modelo animado) y Python (validación estadística)
 **Base:** Hamdy A. Taha, *Investigación de Operaciones*, 9a. ed., Ejemplos **18.6-5** (pág. 625) y **18.6-6** (pág. 629)
 
-> **Avance actual: ~60 %.** El análisis teórico, la simulación de validación en Python, las gráficas,
-> el diagrama de flujo y la guía técnica de AnyLogic ya están terminados. Falta construir y correr el
-> modelo animado en AnyLogic Desktop (ver [§6](#6-pendiente-40--anylogic-desktop)).
+> **Avance actual: ~70 %.** El análisis teórico, la simulación de validación en Python, las gráficas,
+> el diagrama de flujo y la guía técnica de AnyLogic ya están terminados. El **modelo AnyLogic**
+> [`anylogic/TaxisTaha/TaxisTaha.alp`](anylogic/README.md) está generado y validado fuera de AnyLogic
+> (el código Java compila y reproduce a Taha). Falta abrirlo y correrlo en AnyLogic Desktop y agregar la
+> animación con Space Markup (ver [§6](#6-pendiente-30--anylogic-desktop)).
 
 ---
 
@@ -14,7 +16,7 @@
 
 | Unidad | Requisito | Dónde se cubre |
 |---|---|---|
-| **4.2** (principal) | Línea de espera de **varios servidores** con animación en AnyLogic | `anylogic/guia_implementacion_anylogic.md` (modelo pendiente de armar) |
+| **4.2** (principal) | Línea de espera de **varios servidores** con animación en AnyLogic | `anylogic/TaxisTaha/TaxisTaha.alp` (animación pendiente) y `anylogic/guia_implementacion_anylogic.md` |
 | **2** | Validación: simulado vs. resultados analíticos exactos del libro | `simulacion_python/validar_taha_des.py` → `docs/resultados_validacion.md` |
 | **3.1** | Estado transitorio vs. estado estable | `docs/graficas/transitorio_vs_estable.png` |
 | **3.2** | Análisis estadístico de estado estable (replicación/eliminación, IC 95 %) | sección 2 de la salida del script |
@@ -128,6 +130,11 @@ usa un calentamiento de 50 h.
 ├── simulacion_python/
 │   └── validar_taha_des.py                ← DES con heapq + validación + gráficas
 └── anylogic/
+    ├── README.md                          ← cómo abrir y correr el modelo
+    ├── TaxisTaha/
+    │   └── TaxisTaha.alp                  ← MODELO ANYLOGIC (8.9) con los 3 experimentos
+    ├── generar_alp.py                     ← genera el .alp
+    ├── validar_alp.py                     ← valida el .alp (XML + javac + corrida vs. Taha)
     └── guia_implementacion_anylogic.md    ← paso a paso para AnyLogic Desktop
 ```
 
@@ -140,19 +147,21 @@ python3 simulacion_python/validar_taha_des.py --replicas 50 --horizonte 2000 --c
 ```
 El script termina con código 0 si todas las medidas quedan dentro de ±5 % del libro (`--tolerancia`).
 
-## 6. Pendiente (40 %): AnyLogic Desktop
+## 6. Pendiente (30 %): AnyLogic Desktop
+
+Ya hecho: el modelo `anylogic/TaxisTaha/TaxisTaha.alp` tiene los parámetros, los agentes `Cliente` y
+`Taxi`, el diagrama de flujo completo (Source, SelectOutput, TimeMeasureStart, Service + ResourcePool,
+TimeMeasureEnd y 2 Sink), las estadísticas con calentamiento, los dos Time Plots y los experimentos
+E1, E2 y E3.
 
 | # | Tarea | Peso aprox. | Referencia |
 |---|---|---|---|
-| 1 | Crear el modelo `TaxisTaha.alp` (unidades en **horas**), con los parámetros `numTaxis`, `tasaLlamadas`, `limiteSistema`, `mediaViajeMin` y `calentamiento` y los Statistics `statsWq`, `statsLq` y `statsLs` | 5 % | Guía §0–1 |
-| 2 | Agentes `Cliente` (variable `tLlegada`) y `Taxi` (figura 3D de automóvil) | 3 % | Guía §2 |
-| 3 | Space Markup: `nodoEntrada`, `nodoDesvio`, `zonaEspera` (*Arranged*, 6 attractors), `baseTaxis`, `zonaViaje` y los `Path` de ida y regreso | 7 % | Guía §3 |
-| 4 | Diagrama de flujo `Source → SelectOutput → TimeMeasureStart → Service(+ResourcePool) → TimeMeasureEnd → Sink`, más `sinkPerdidos` | 8 % | Guía §4 |
-| 5 | Eventos `finCalentamiento` y `muestreo`; indicadores en vivo de Wq, Lq, % perdidos y utilización | 4 % | Guía §5–6 |
-| 6 | Time Plots: `Lq(t)`, taxis ocupados y Wq acumulado con la línea de Taha; histograma de Ws | 4 % | Guía §7 |
-| 7 | Tres experimentos (E1, E2, E3) y Parameter Variation con ≥ 10 réplicas; llenar la tabla AnyLogic vs. Taha vs. Python | 5 % | Guía §8 |
-| 8 | Capturas de la animación 2D y 3D y de las gráficas (`docs/capturas/`); video corto de la corrida | 2 % | Guía §9 |
-| 9 | Conclusiones finales y reporte (comparación de las 3 alternativas, recomendación al inversionista) | 2 % | — |
+| 1 | Abrir `TaxisTaha.alp` en AnyLogic, correr E1, E2 y E3 y verificar que no haya errores | 5 % | `anylogic/README.md` |
+| 2 | Space Markup: `nodoEntrada`, `nodoDesvio`, `zonaEspera` (*Arranged*, 6 attractors), `baseTaxis`, `zonaViaje` y `Path`; asignarlos a `fuente`, `servicioTaxis` y `taxis` | 8 % | Guía §3–4 |
+| 3 | Figuras 3D: persona para `Cliente` y automóvil para `Taxi`; ventana 3D | 3 % | Guía §2 |
+| 4 | Parameter Variation con ≥ 10 réplicas por escenario; llenar la tabla AnyLogic vs. Taha vs. Python | 6 % | Guía §8 |
+| 5 | Capturas de la animación 2D y 3D y de las gráficas (`docs/capturas/`); video corto de la corrida | 4 % | Guía §9 |
+| 6 | Conclusiones finales y reporte (comparación de las 3 alternativas, recomendación al inversionista) | 4 % | — |
 
 **Tabla por llenar con AnyLogic** (promedio de réplicas):
 
