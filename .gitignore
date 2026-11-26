@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.venv/
+# AnyLogic: archivos temporales y de salida
+*.alp.bak
+*.log
