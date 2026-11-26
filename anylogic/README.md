@@ -4,17 +4,18 @@ Esta carpeta contiene el modelo de AnyLogic que se entrega, su generador y su va
 
 | Archivo | Para qué sirve |
 |---|---|
-| `TaxisTaha/TaxisTaha.alp` | **Modelo AnyLogic** (formato 8.9). Esta es la carpeta del modelo que se sube. |
-| `generar_alp.py` | Genera `TaxisTaha.alp` desde Python. Si cambias algo aquí, vuelve a correrlo. |
+| `TaxisTaha/TaxisTaha.alp` | **Modelo AnyLogic** guardado desde el programa en formato 8.9.10, después de ejecutar E1, E2 y E3. |
+| `generar_alp.py` | Genera el modelo base desde Python. Al ejecutarlo reemplaza el `.alp`, incluidos los cambios guardados desde AnyLogic; conserva una copia antes de regenerar. |
 | `validar_alp.py` | Revisa el `.alp` sin AnyLogic: XML, bloques, conectores, compilación del código Java con `javac` y una corrida que compara contra Taha. |
 | `guia_implementacion_anylogic.md` | Guía paso a paso (sirve para agregar la animación con Space Markup o para rehacer el modelo a mano). |
+| `TaxisTaha/RESULTADOS_ANYLOGIC.txt` | Registro de las tres corridas completadas en AnyLogic Desktop. |
+| `TaxisTaha/evidencias/E3_finalizado.png` | Captura de E3 con estado **Finished**. |
 
 ## Cómo abrirlo
 
 1. AnyLogic → `File → Open…` → selecciona `anylogic/TaxisTaha/TaxisTaha.alp`.
-   - Si AnyLogic avisa que el archivo es de **otra versión**, acepta la conversión.
-   - Si da **cualquier error al abrir o al compilar**, copia el mensaje completo (o toma una captura)
-     y pásamelo para corregir el generador.
+   - El archivo está guardado con **AnyLogic 8.9.10**; utiliza esa versión o una compatible con ese formato.
+   - Si aparece un error al abrir o compilar, registra el mensaje completo antes de modificar el modelo.
 2. En el panel *Projects*, haz clic derecho sobre un experimento → **Run**:
    - `E1_CompaniaIndividual`: c = 2, λ = 8, sin límite
    - `E2_Consolidada`: c = 4, λ = 16, sin límite
@@ -40,7 +41,25 @@ Esta carpeta contiene el modelo de AnyLogic que se entrega, su generador y su va
   - `plotTransitorio`: Lq(t) y taxis ocupados contra Lq teórico, en una ventana de 50 h (Unidad 3.1 y 3.3).
   - `plotEstable`: Wq acumulado contra Wq de Taha, % perdidos y utilización durante toda la corrida.
 
-## Validación hecha sin AnyLogic (`python3 anylogic/validar_alp.py`)
+## Corridas comprobadas en AnyLogic Desktop
+
+El **26 de noviembre de 2026** se abrió y compiló el modelo en **AnyLogic 8.9.10 Personal Learning Edition**.
+E1, E2 y E3 completaron **1050 h** de modelo (50 h de calentamiento y 1000 h de observación),
+con estado **Finished**, sin errores visibles de ejecución. Después se guardó el `.alp` desde AnyLogic.
+
+| Experimento | Wq (min) | Ws (min) | Lq | Ls | Utilización (%) | Perdidos (%) |
+|---|---:|---:|---:|---:|---:|---:|
+| E1 | 21.026 | 32.900 | 2.769 | 4.334 | 78.244 | 0.000 |
+| E2 | 9.091 | 21.107 | 2.401 | 5.572 | 79.294 | 0.000 |
+| E3 | 4.459 | 16.573 | 1.145 | 4.255 | 77.755 | 3.526 |
+
+Son valores visibles al finalizar **una corrida por escenario**, redondeados por la interfaz.
+Las réplicas para la comparación estadística final siguen pendientes.
+Consulta el [registro completo](TaxisTaha/RESULTADOS_ANYLOGIC.txt).
+
+![E3 finalizado en AnyLogic](TaxisTaha/evidencias/E3_finalizado.png)
+
+## Validación previa fuera de AnyLogic (`python3 anylogic/validar_alp.py`)
 
 | Experimento | Wq (min) modelo | Taha | Lq modelo | Taha | % perdidos | Taha |
 |---|---|---|---|---|---|---|
@@ -52,8 +71,8 @@ Esta carpeta contiene el modelo de AnyLogic que se entrega, su generador y su va
 
 ## Pendiente dentro de AnyLogic (animación)
 
-El `.alp` todavía **no** incluye Space Markup, porque ese formato no se pudo verificar sin AnyLogic.
-Para agregar la animación 2D/3D (5–10 min), sigue la guía, §3 y §4:
+El `.alp` todavía **no** incluye Space Markup ni la animación de clientes y taxis.
+Para agregar la animación 2D/3D, sigue la guía, §3 y §4:
 
 1. Dibuja `nodoEntrada` (PointNode), `zonaEspera` (RectangularNode con 6 attractors), `baseTaxis`,
    `zonaViaje` y los `Path` que los conectan.
