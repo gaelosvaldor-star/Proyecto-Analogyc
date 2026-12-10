@@ -1,174 +1,254 @@
 #!/usr/bin/env python3
+"""Genera la animación 2D de taxis a partir del modelo base guardado en AnyLogic.
+
+Uso: python anylogic/agregar_animacion.py [--output ruta.alp]
+Conserva el modelo base; la salida predeterminada es TaxisTaha/TaxisTaha_animado.alp.
+Usa lxml (requirements.txt). Los movimientos consumen el servicio ya sorteado.
 """
-Agrega animación 2D al modelo guardado por AnyLogic (anylogic/TaxisTaha/TaxisTaha.alp)
-y escribe dos variantes, sin modificar el original:
+from pathlib import Path
+from lxml import etree as E
+import argparse, copy
 
-    anylogic/TaxisTaha/TaxisTaha_animado.alp       (variante A: nodos con <Presentation>)
-    anylogic/TaxisTaha/TaxisTaha_animado_alt.alp   (variante B: nodos con <Shapes>)
+AQUI=Path(__file__).resolve().parent
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--output',type=Path,default=AQUI/'TaxisTaha'/'TaxisTaha_animado.alp')
+OUT=parser.parse_args().output
+BASE=AQUI/'TaxisTaha'/'TaxisTaha.alp'
+tree=E.parse(str(BASE),E.XMLParser(strip_cdata=False))
+root=tree.getroot(); model=root.find('Model')
+classes={c.findtext('Name'):c for c in model.find('ActiveObjectClasses')}
+main=classes['Main']; cli=classes['Cliente']; taxi=classes['Taxi']
+counter=max(int(x.text) for x in root.iter('Id'))+10000
 
-Las dos variantes difieren solo en cómo se guardan los "attractors" dentro de los
-nodos, porque ese detalle del formato 8.9 no se pudo verificar sin AnyLogic.
-Prueba primero la A; si AnyLogic da error al abrirla, prueba la B.
+def el(parent,tag,value=None,**attrs):
+    x=E.SubElement(parent,tag,**attrs)
+    if value is not None:x.text=str(value)
+    return x
+def setv(parent,tag,value,code=False):
+    x=parent.find(tag)
+    if x is None:x=el(parent,tag)
+    x.text=E.CDATA(str(value)) if code else str(value)
+    return x
+def ident(parent,name,x=0,y=0,draw='SHAPE_DRAW_2D3D'):
+    global counter
+    counter+=1
+    el(parent,'Id',counter);el(parent,'Name').text=E.CDATA(name)
+    el(parent,'X',x);el(parent,'Y',y)
+    lab=el(parent,'Label');el(lab,'X',10);el(lab,'Y',0)
+    el(parent,'PublicFlag','true');el(parent,'PresentationFlag','true')
+    el(parent,'ShowLabel','false');el(parent,'DrawMode',draw)
+    return parent
+def color(s):
+    n=int(s.lstrip('#'),16)|0xff000000
+    return n-(1<<32)
+INK='#172738'; MUTED='#607385'; BLUE='#1688C9'; YELLOW='#FFC544'; WHITE='#FFFFFF'
+def shape(parent,tag,name,x,y):
+    a=ident(el(parent,tag),name,x,y);el(a,'EmbeddedIcon','false');el(a,'Z',0)
+    return a
+def rect(parent,name,x,y,w,h,fill,stroke=None,z=0,depth=0):
+    a=shape(parent,'Rectangle',name,x,y)
+    setv(a,'Z',z);el(a,'LineColor',color(stroke) if stroke else None)
+    el(a,'FillColor',color(fill));el(a,'LineWidth',1)
+    el(a,'LineStyle','SOLID');el(a,'LineMaterial','null');el(a,'FillMaterial','null')
+    el(a,'Width',w);el(a,'Height',h);el(a,'Rotation',0);el(a,'ZHeight',depth)
+    return a
+def oval(parent,name,x,y,rx,ry,fill,z=0,depth=0):
+    a=shape(parent,'Oval',name,x,y);setv(a,'Z',z)
+    el(a,'LineColor');el(a,'FillColor',color(fill));el(a,'LineWidth',1)
+    el(a,'LineStyle','SOLID');el(a,'LineMaterial','null');el(a,'FillMaterial','null')
+    el(a,'RadiusX',rx);el(a,'RadiusY',ry);el(a,'Rotation',0);el(a,'ZHeight',depth)
+    return a
+def text(parent,name,x,y,copy,size=14,fill=INK,bold=False,expr=None):
+    a=shape(parent,'Text',name,x,y);el(a,'Rotation',0);el(a,'Color',color(fill))
+    el(a,'Text').text=E.CDATA(copy)
+    f=el(a,'Font');el(f,'Name','SansSerif');el(f,'Size',size);el(f,'Style',1 if bold else 0)
+    el(a,'Alignment','LEFT')
+    if expr:el(a,'TextCode').text=E.CDATA(expr)
+    return a
+def group(parent,name,x=0,y=0,xc=None,yc=None,visible=None):
+    a=shape(parent,'Group',name,x,y);el(a,'Rotation',0)
+    if xc:el(a,'XCode').text=E.CDATA(xc)
+    if yc:el(a,'YCode').text=E.CDATA(yc)
+    if visible:el(a,'VisibleCode').text=E.CDATA(visible)
+    return el(a,'Presentation')
+def variable(c,name,t,initial):
+    vs=c.find('Variables')
+    if vs is None:vs=el(c,'Variables')
+    a=ident(el(vs,'Variable',Class='PlainVariable'),name,1100,30)
+    setv(a,'PresentationFlag','false')
+    p=el(a,'Properties',SaveInSnapshot='true',Constant='false',AccessType='public',StaticVariable='false')
+    el(p,'Type').text=E.CDATA(t)
+    el(el(p,'InitialValue',Class='CodeValue'),'Code').text=E.CDATA(initial)
+def function(c,name,ret,body,params=()):
+    fs=c.find('Functions')
+    if fs is None:fs=el(c,'Functions')
+    f=ident(el(fs,'Function',AccessType='public',StaticFunction='false'),name,1100,70)
+    setv(f,'PresentationFlag','false');el(f,'ReturnModificator','RETURNS_VALUE' if ret != 'void' else 'RETURNS_VOID');el(f,'ReturnType').text=E.CDATA(ret)
+    for pn,pt in params:
+        p=el(f,'Parameter');el(p,'Name').text=E.CDATA(pn);el(p,'Type').text=E.CDATA(pt)
+    el(f,'Body').text=E.CDATA(body)
+    return f
+def param(block,name,code,append=False):
+    b=next(b for b in main.find('EmbeddedObjects') if b.findtext('Name')==block)
+    p=next(p for p in b.find('Parameters') if p.findtext('Name')==name)
+    old=p.findtext('Value/Code') or ''
+    v=p.find('Value')
+    if v is None:v=el(p,'Value',Class='CodeValue')
+    # Keep CodeUnitValue and its Unit, especially Service.delayTime in minutes.
+    setv(v,'Code',old+'\n'+code if append else code,True)
+def point(parent,name,x,y):
+    a=ident(el(parent,'PointNode'),name,x,y);el(a,'Z',0);el(a,'FakeNode','false')
+    el(a,'Lock','false');el(a,'Color',color(BLUE));el(a,'Radius',3)
+    return a
+def node(parent,name,x,y,w,h,n):
+    a=ident(el(parent,'RectangleNode'),name,x,y);el(a,'Z',0)
+    el(a,'LineColor',color('#C2D8E5'));el(a,'FillColor');el(a,'LineWidth',1)
+    el(a,'LineStyle','DASHED');el(a,'LineMaterial','null');el(a,'FillMaterial','null')
+    el(a,'AttractorsLayout','arranged')
+    p=el(a,'Presentation')
+    for i in range(n):
+        # AnyLogic stores absolute design coordinates, then subtracts the node origin.
+        at=ident(el(p,'Attractor'),f'{name}_{i+1}',x+(i+.5)*w/n,y+h/2)
+        el(at,'Z',0);el(at,'Rotation',0)
+    el(a,'Width',w);el(a,'Height',h);el(a,'Rotation',0)
+    return a
 
-Qué se agrega
--------------
-* Space Markup (sin rutas: los agentes "saltan" entre nodos, no hace falta red):
-    - nodoEntrada  (PointNode)        : donde aparece cada llamada
-    - zonaEspera   (RectangleNode)    : lista de espera con 6 attractors en fila
-    - zonaViaje    (RectangleNode)    : clientes viajando y taxis ocupados
-    - baseTaxis    (RectangleNode)    : base de los taxis, 4 attractors
-* Figura de los agentes (elementos Text, formato verificado en 8.9):
-    - Cliente: "●" azul;  Taxi: "■ TAXI" naranja
-* Ubicaciones en los bloques:
-    - fuente:        Location of arrival = nodoEntrada
-    - servicioTaxis: Agent location (queue) = zonaEspera; (delay) = zonaViaje
-    - taxis:         Home location = baseTaxis; al ocuparse el taxi salta a zonaViaje
-                     y al liberarse regresa a baseTaxis
-* Etiquetas de texto para cada zona.
+# Preserve the DES, its experiments and both plots. Reorganize the runtime presentation.
+level=main.find('Presentation/Level'); scene=level.find('Presentation')
+plots=[c for c in scene if c.tag=='TimePlot']
+for c in list(scene):scene.remove(c)
+setv(model,'Name','TaxisTaha_Animacion',True)
+setv(model,'JavaPackageName','taxistaha_animacion',True)
+# References to this model's agents must follow the new package.
+for p in root.iter('PackageName'):
+    if p.text=='taxistaha':p.text=E.CDATA('taxistaha_animacion')
+frame=model.find('Frame');setv(frame,'Width',1180);setv(frame,'Height',940)
+for b in main.find('EmbeddedObjects'):setv(b,'PresentationFlag','false')
+for v in main.find('Variables'):setv(v,'PresentationFlag','false')
+for f in main.find('Functions'):setv(f,'PresentationFlag','false')
+for con in main.find('Connectors'):setv(con,'PresentationFlag','false')
 
-Uso:
-    python3 anylogic/agregar_animacion.py
-"""
+rect(scene,'fondo',0,0,1160,900,'#F3F7FA')
+rect(scene,'cabecera',0,0,1160,85,INK)
+text(scene,'titulo',32,20,'CENTRAL DE TAXIS',25,WHITE,True)
+text(scene,'subtitulo',32,55,'Taha 18.6-5 / 18.6-6  |  Llegadas Poisson y servicio exponencial de 12 min',13,'#C7D9E7')
+text(scene,'escenario',820,27,'ESCENARIO',15,YELLOW,True,
+     'numTaxis == 2 ? "E1 · 2 taxis" : (limiteSistema == 0 ? "E2 · 4 taxis" : "E3 · 4 taxis / lista ≤ 6")')
+text(scene,'tiempo',820,55,'Tiempo',13,WHITE,False,'String.format(java.util.Locale.US,"Reloj: %.2f h", time())')
+for i,(label,expr) in enumerate([
+ ('CLIENTES EN ESPERA','"" + servicioTaxis.queueSize()'),
+ ('TAXIS OCUPADOS','taxis.busy() + " / " + numTaxis'),
+ ('ESPERA MEDIA','String.format(java.util.Locale.US,"%.2f min", WqMin)'),
+ ('LLAMADAS PERDIDAS','String.format(java.util.Locale.US,"%.2f %%", perdidosPct)')]):
+    x=30+i*283
+    rect(scene,f'card{i}',x,102,265,90,WHITE,'#D6E3EB')
+    text(scene,f'label{i}',x+16,116,label,11,MUTED,True)
+    text(scene,f'valor{i}',x+16,142,'0',25,INK,True,expr)
 
-from __future__ import annotations
+rect(scene,'panelAnimacion',30,210,1100,390,WHITE,'#D6E3EB')
+text(scene,'tituloEscena',50,224,'Operación en vivo',17,INK,True)
+text(scene,'leyenda',540,228,'Azul: cliente en espera    Amarillo: taxi    Verde: pasajero a bordo',12,MUTED)
+# Routes are illustrative; they consume no additional service time.
+rect(scene,'calleSuperior',110,320,900,55,'#526476')
+rect(scene,'calleInferior',110,480,900,55,'#526476')
+rect(scene,'calleDerecha',955,320,55,215,'#526476')
+rect(scene,'calleIzquierda',110,320,55,215,'#526476')
+for j in range(16):
+    rect(scene,f'rayaArriba{j}',175+j*47,345,24,3,'#EBF0F4')
+    rect(scene,f'rayaAbajo{j}',175+j*47,505,24,3,'#EBF0F4')
+rect(scene,'isla',185,390,730,65,'#E9F3EC')
+text(scene,'ciudad',640,406,'ZONA DE VIAJE',17,'#59836A',True)
+text(scene,'avisoTiempo',640,433,'Movimiento ilustrativo dentro del servicio',11,MUTED)
+text(scene,'lblCola',190,266,'LISTA DE ESPERA · FIFO',12,BLUE,True)
+text(scene,'lblLimite',540,266,'Capacidad',12,MUTED,False,
+     'limiteSistema == 0 ? "Sin límite (E1/E2)" : "Máximo: 6 clientes (E3)"')
+point(scene,'nodoEntrada',80,300)
+point(scene,'nodoDesvio',80,560)
+point(scene,'zonaViaje',800,420)
+node(scene,'zonaEspera',190,285,420,35,6)
+node(scene,'baseTaxis',200,540,380,32,4)
+text(scene,'lblBase',200,575,'BASE · taxis libres',12,MUTED,True)
+text(scene,'lblLlamadas',48,280,'Llamadas',11,MUTED)
+text(scene,'lblPerdidos',48,543,'Otra central',11,'#C45C48')
+text(scene,'conteoPerdidos',48,575,'0',11,'#C45C48',False,'"Rechazos: " + rechazadosVisuales')
+text(scene,'notaCola',50,607,'E1/E2: si la cola supera 6 clientes, los lugares se reutilizan; el contador muestra el total.',11,MUTED)
 
-import os
-import re
+for i,p in enumerate(plots):
+    setv(p,'X',30+i*560);setv(p,'Y',650);setv(p,'Width',540);setv(p,'Height',220)
+    setv(p.find('ChartArea'),'Width',460);setv(p.find('ChartArea'),'Height',130)
+    scene.append(p)
+text(scene,'tituloGraficas',30,628,'Comportamiento y convergencia',15,INK,True)
+text(scene,'notaCalentamiento',30,884,'Indicadores estadísticos después de 50 h de calentamiento. Las trayectorias no agregan tiempo ni sorteos aleatorios.',11,MUTED)
 
-AQUI = os.path.dirname(os.path.abspath(__file__))
-ORIGEN = os.path.join(AQUI, "TaxisTaha", "TaxisTaha.alp")
+variable(main,'siguientePlaza','int','0')
+variable(main,'rechazadosVisuales','int','0')
+variable(main,'viajesVisuales','int','0')
+variable(main,'liberacionesVisuales','int','0')
+variable(main,'colaMaxima','int','0')
+ind=next(f for f in main.find('Functions') if f.findtext('Name')=='actualizarIndicadores')
+setv(ind,'Body','colaMaxima = Math.max(colaMaxima, nCola);\n'+(ind.findtext('Body') or ''),True)
+for n,t,d in [('enViaje','boolean','false'),('inicioViaje','double','0'),('duracionViaje','double','1')]:variable(cli,n,t,d)
+variable(taxi,'plaza','int','0');variable(taxi,'pasajero','Cliente','null')
+function(main,'sortearViaje','double',
+    'double d = exponential(1.0 / mediaViajeMin);\nagent.inicioViaje = time();\nagent.duracionViaje = d / 60.0;\nreturn d;', [('agent','Cliente')])
+function(taxi,'coordenada','double','''double bx = 247.5 + 95.0 * plaza;
+if (pasajero == null) return eje == 0 ? bx : 556;
+double p = Math.max(0, Math.min(0.999999, (time() - pasajero.inicioViaje) / Math.max(1e-12, pasajero.duracionViaje)));
+double[] xs = {bx, bx, 980, 980, bx, bx};
+double[] ys = {556, 348, 348, 508, 508, 556};
+double q = p * 5; int k = Math.min(4, (int)q); double f = q-k;
+return eje == 0 ? xs[k] + f*(xs[k+1]-xs[k]) : ys[k] + f*(ys[k+1]-ys[k]);''',[('eje','int')])
 
-# Geometría de la animación (coordenadas de Main, en píxeles), debajo de las gráficas
-Y0 = 570
-ENTRADA = (60, Y0 + 45)
-ESPERA = dict(x=120, y=Y0 + 20, w=320, h=50, n=6)
-VIAJE = dict(x=500, y=Y0, w=240, h=150)
-BASE = dict(x=120, y=Y0 + 110, w=240, h=50, n=4)
+# Native figures also have extrusion heights, so they can be viewed in 3D.
+for c in [cli,taxi]:
+    lv=c.find('Presentation/Level'); pp=lv.find('Presentation')
+    if pp is not None:lv.remove(pp)
+    pp=el(lv,'Presentation')
+    if c is cli:
+        g=group(pp,'persona',visible='!enViaje')
+        oval(g,'cabeza',0,-8,5,5,'#E4B58D',z=16,depth=5)
+        rect(g,'cuerpo',-6,-2,12,13,BLUE,z=5,depth=12)
+        rect(g,'pierna1',-5,11,4,7,INK,depth=5);rect(g,'pierna2',1,11,4,7,INK,depth=5)
+    else:
+        g=group(pp,'automovil',xc='coordenada(0) - getX()',yc='coordenada(1) - getY()')
+        rect(g,'rueda1',-16,-13,9,5,INK,z=1,depth=5);rect(g,'rueda2',7,-13,9,5,INK,z=1,depth=5)
+        rect(g,'rueda3',-16,8,9,5,INK,z=1,depth=5);rect(g,'rueda4',7,8,9,5,INK,z=1,depth=5)
+        rect(g,'carroceria',-23,-10,46,20,YELLOW,'#CA991E',z=4,depth=10)
+        rect(g,'techo',-10,-8,19,16,'#FFE59A',z=14,depth=7)
+        rect(g,'parabrisas',10,-7,7,14,'#5095AC',z=14,depth=3)
+        text(g,'taxiRotulo',-10,-5,'TAXI',7,INK,True)
+        pa=oval(g,'indicadorPasajero',0,0,4,4,'#2FB477',z=22,depth=4)
+        el(pa,'VisibleCode').text=E.CDATA('pasajero != null')
 
+param('fuente','locationType','self.LOCATION_NODE')
+param('fuente','locationNode','nodoEntrada')
+param('servicioTaxis','entityLocationQueue','zonaEspera')
+param('servicioTaxis','entityLocationDelay','zonaViaje')
+param('servicioTaxis','delayTime','sortearViaje((Cliente)agent)')
+param('taxis','homeNodes','{ baseTaxis }')
+param('taxis','onNewUnit','unit.plaza = siguientePlaza++;')
+param('taxis','onSeize','unit.pasajero = (Cliente) agent;\n((Cliente)agent).enViaje = true;\nviajesVisuales++;')
+param('taxis','onRelease','unit.pasajero = null;\nliberacionesVisuales++;')
+param('filtroLimite','onExitFalse','rechazadosVisuales++;',True)
 
-class Ids:
-    def __init__(self, start: int):
-        self.n = start
-
-    def __call__(self) -> int:
-        self.n += 1
-        return self.n
-
-
-def cd(x: str) -> str:
-    return f"<![CDATA[{x}]]>"
-
-
-def cabecera(ID, nombre: str, x: float, y: float, public: str = "true") -> str:
-    return (f"<Id>{ID()}</Id><Name>{cd(nombre)}</Name><X>{x}</X><Y>{y}</Y>"
-            f"<Label><X>10</X><Y>0</Y></Label><PublicFlag>{public}</PublicFlag>"
-            "<PresentationFlag>true</PresentationFlag><ShowLabel>false</ShowLabel>"
-            "<DrawMode>SHAPE_DRAW_2D3D</DrawMode>")
-
-
-def point_node(ID, nombre: str, x: float, y: float) -> str:
-    return (f"<PointNode>{cabecera(ID, nombre, x, y)}<Z>0</Z><FakeNode>false</FakeNode>"
-            "<Lock>false</Lock><Color>-14774017</Color><Radius>10</Radius></PointNode>")
-
-
-def rect_node(ID, nombre: str, g: dict, contenedor: str, layout: str, n_attr: int) -> str:
-    attrs = ""
-    if n_attr:
-        paso = g["w"] / n_attr
-        for i in range(n_attr):
-            attrs += (f"<Attractor>{cabecera(ID, f'{nombre}_a{i + 1}', round(paso * (i + 0.5), 1), g['h'] / 2)}"
-                      "<Z>0</Z><Rotation>0.0</Rotation></Attractor>")
-        attrs = f"<{contenedor}>{attrs}</{contenedor}>"
-    return (f"<RectangleNode>{cabecera(ID, nombre, g['x'], g['y'])}<Z>0</Z>"
-            "<LineColor>-14774017</LineColor><FillColor/><LineWidth>2</LineWidth>"
-            "<LineMaterial>null</LineMaterial><FillMaterial>null</FillMaterial>"
-            f"<LineStyle>DASHED</LineStyle><AttractorsLayout>{layout}</AttractorsLayout>{attrs}"
-            f"<Width>{g['w']}</Width><Height>{g['h']}</Height><Rotation>0.0</Rotation></RectangleNode>")
-
-
-def texto(ID, nombre: str, x: float, y: float, txt: str, size: int, color: int, bold: bool = False) -> str:
-    return (f"<Text>{cabecera(ID, nombre, x, y)}<EmbeddedIcon>false</EmbeddedIcon><Z>0</Z>"
-            f"<Rotation>0.0</Rotation><Color>{color}</Color><Text>{cd(txt)}</Text>"
-            f"<Font><Name>SansSerif</Name><Size>{size}</Size><Style>{1 if bold else 0}</Style></Font>"
-            "<Alignment>LEFT</Alignment></Text>")
-
-
-def poner_parametro(s: str, bloque: str, nombre: str, codigo: str) -> str:
-    """Da valor a un <Parameter> vacío del bloque `bloque` (tal como lo guarda AnyLogic)."""
-    ini = s.index(f"<Name><![CDATA[{bloque}]]></Name>")
-    fin = s.index("</EmbeddedObject>", ini)
-    seg = s[ini:fin]
-    patron = re.compile(r"(<Parameter>\s*<Name><!\[CDATA\[" + nombre + r"\]\]></Name>)(\s*)(</Parameter>)")
-    if not patron.search(seg):
-        raise SystemExit(f"No encontré el parámetro vacío {bloque}.{nombre}")
-    valor = f'<Value Class="CodeValue"><Code>{cd(codigo)}</Code></Value>'
-    seg = patron.sub(lambda m: m.group(1) + valor + m.group(3), seg, count=1)
-    return s[:ini] + seg + s[fin:]
-
-
-def presentacion_agente(s: str, clase: str, figura: str) -> str:
-    """Inserta la figura dentro del Level del agente `clase`."""
-    ini = s.index(f"<Name><![CDATA[{clase}]]></Name>")
-    pos = s.index("<LevelVisibility>DIM_NON_CURRENT</LevelVisibility>", ini)
-    pos += len("<LevelVisibility>DIM_NON_CURRENT</LevelVisibility>")
-    return s[:pos] + f"<Presentation>{figura}</Presentation>" + s[pos:]
-
-
-def construir(contenedor: str) -> str:
-    s = open(ORIGEN, encoding="utf-8").read()
-    if "zonaEspera" in s:
-        raise SystemExit("El modelo de origen ya tiene animación")
-    ID = Ids(max(int(x) for x in re.findall(r"<Id>(\d+)</Id>", s)) + 1000)
-    azul, naranja, gris = -16776961, -26368, -8355712
-
-    # 1) Markup y etiquetas en Main, al final de la presentación del nivel (después de plotEstable)
-    markup = (
-        texto(ID, "tituloAnimacion", 40, Y0 - 35, "Animación: llamadas → lista de espera → viaje", 16, -16777216, True)
-        + point_node(ID, "nodoEntrada", *ENTRADA)
-        + texto(ID, "lblEntrada", ENTRADA[0] - 25, ENTRADA[1] + 15, "Llamadas", 11, gris)
-        + rect_node(ID, "zonaEspera", ESPERA, contenedor, "arranged", ESPERA["n"])
-        + texto(ID, "lblEspera", ESPERA["x"], ESPERA["y"] - 18, "Lista de espera (FIFO, 6 lugares)", 11, gris)
-        + rect_node(ID, "zonaViaje", VIAJE, contenedor, "random", 0)
-        + texto(ID, "lblViaje", VIAJE["x"], VIAJE["y"] - 18, "En viaje (cliente + taxi)", 11, gris)
-        + rect_node(ID, "baseTaxis", BASE, contenedor, "arranged", BASE["n"])
-        + texto(ID, "lblBase", BASE["x"], BASE["y"] + BASE["h"] + 4, "Base de taxis (libres)", 11, gris)
-    )
-    ini_main = s.index("<Name><![CDATA[plotEstable]]></Name>")
-    fin_plot = s.index("</TimePlot>", ini_main) + len("</TimePlot>")
-    s = s[:fin_plot] + markup + s[fin_plot:]
-
-    # 2) Figuras de los agentes
-    s = presentacion_agente(s, "Cliente", texto(ID, "figuraCliente", -6, -10, "●", 18, azul, True))
-    s = presentacion_agente(s, "Taxi", texto(ID, "figuraTaxi", -18, -8, "■ TAXI", 11, naranja, True))
-
-    # 3) Ubicaciones en los bloques
-    s = poner_parametro(s, "fuente", "locationType", "self.LOCATION_NODE")
-    s = poner_parametro(s, "fuente", "locationNode", "nodoEntrada")
-    s = poner_parametro(s, "servicioTaxis", "entityLocationQueue", "zonaEspera")
-    s = poner_parametro(s, "servicioTaxis", "entityLocationDelay", "zonaViaje")
-    s = poner_parametro(s, "taxis", "homeNodes", "{ baseTaxis }")
-    vx, vy = VIAJE["x"], VIAJE["y"]
-    bx, by = BASE["x"], BASE["y"]
-    s = poner_parametro(s, "taxis", "onSeize",
-                        f"unit.jumpTo(uniform({vx + 20}, {vx + VIAJE['w'] - 40}), "
-                        f"uniform({vy + 15}, {vy + VIAJE['h'] - 15}));")
-    s = poner_parametro(s, "taxis", "onRelease",
-                        f"unit.jumpTo(uniform({bx + 15}, {bx + BASE['w'] - 40}), "
-                        f"uniform({by + 15}, {by + BASE['h'] - 15}));")
-    return s
-
-
-def main() -> None:
-    import xml.etree.ElementTree as ET
-    for contenedor, nombre in (("Presentation", "TaxisTaha_animado.alp"),
-                               ("Shapes", "TaxisTaha_animado_alt.alp")):
-        s = construir(contenedor)
-        ET.fromstring(s.encode("utf-8"))  # verifica que el XML sea válido
-        ruta = os.path.join(AQUI, "TaxisTaha", nombre)
-        with open(ruta, "w", encoding="utf-8") as fh:
-            fh.write(s)
-        print("Escrito:", ruta)
-
-
-if __name__ == "__main__":
-    main()
+# Three fast experiments for statistics and one slow experiment for the presentation.
+experiments=model.find('Experiments')
+for ex in experiments:
+    if ex.find('PresentationProperties') is None:continue
+    setv(ex.find('PresentationProperties'),'RealTimeScale','0.1')
+    setv(ex.find('PresentationProperties'),'ExecutionMode','virtualTime',True)
+    setv(ex,'AfterSimulationRunCode','''root.actualizarIndicadores();
+traceln(String.format(java.util.Locale.US,
+    "RESULTADO %s | t=%.1f h | Wq=%.4f min | Ws=%.4f min | Lq=%.5f | Ls=%.5f | Util=%.4f %% | Perdidos=%.4f %% | ColaMax=%d | Viajes=%d | Regresos=%d",
+    getName(), root.time(), root.WqMin, root.WsMin, root.LqProm, root.LsProm,
+    root.utilizacionPct, root.perdidosPct, root.colaMaxima, root.viajesVisuales, root.liberacionesVisuales));''',True)
+demo=copy.deepcopy(next(e for e in experiments if e.findtext('Name')=='E3_ListaLimitada'))
+for idel in demo.iter('Id'):
+    counter+=1;idel.text=str(counter)
+setv(demo,'Name','Demo_Animacion',True)
+setv(demo.find('PresentationProperties'),'ExecutionMode','realTimeScaled',True)
+setv(demo.find('PresentationProperties'),'Title','Central de taxis · Animación E3',True)
+experiments.append(demo)
+OUT.parent.mkdir(parents=True,exist_ok=True)
+tree.write(str(OUT),encoding='UTF-8',xml_declaration=True,pretty_print=True)
+print(OUT.resolve())

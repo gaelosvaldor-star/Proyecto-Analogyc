@@ -1,0 +1,17 @@
+1) XML bien formado: AnyLogicWorkspace 8.9.10.202609231424
+   bloques: fuente:Source, filtroLimite:SelectOutput, tmsLlegada:TimeMeasureStart, servicioTaxis:Service, tmeSalida:TimeMeasureEnd, sinkAtendidos:Sink, sinkPerdidos:Sink, taxis:ResourcePool
+   conectores: 6/6 correctos
+   210 Ids únicos
+   Source: exponential(tasaLlamadas) h | Service: sortearViaje((Cliente)agent) min | ResourcePool: numTaxis
+   experimentos: {'E1_CompaniaIndividual': {'numTaxis': '2', 'tasaLlamadas': '8', 'limiteSistema': '0'}, 'E2_Consolidada': {'numTaxis': '4', 'tasaLlamadas': '16', 'limiteSistema': '0'}, 'E3_ListaLimitada': {'numTaxis': '4', 'tasaLlamadas': '16', 'limiteSistema': '10'}}
+   Unidad del servicio: MINUTE (verificada en el .alp)
+
+2) Código Java del .alp compilado con javac: OK
+
+3) Ejecución del código del modelo (20 000 h después de 50 h de calentamiento):
+   experimento                Wq min    Taha      Lq    Taha   Ws min    Taha      Ls    Taha  %perd   Taha  teorico(k) vs Taha
+   E1_CompaniaIndividual       21.42   21.36   2.863   2.844    33.45   33.36   4.472   4.444   0.00   0.00  error 0.12 %  OK
+   E2_Consolidada               8.96    8.94   2.387   2.386    20.96   20.94   5.582   5.586   0.00   0.00  error 0.07 %  OK
+   E3_ListaLimitada             4.56    4.49   1.172   1.154    16.58   16.49   4.265   4.240   3.62   3.57  error 0.00 %  OK
+
+RESULTADO: OK — el modelo es consistente con Taha

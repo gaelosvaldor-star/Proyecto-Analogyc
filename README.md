@@ -4,13 +4,14 @@
 **Herramientas:** AnyLogic (modelo animado) y Python (validación estadística)
 **Base:** Hamdy A. Taha, *Investigación de Operaciones*, 9a. ed., Ejemplos **18.6-5** (pág. 625) y **18.6-6** (pág. 629)
 
-> **Avance actual.** El análisis teórico, la validación en Python, las gráficas, el diagrama de flujo
-> y la guía técnica están disponibles. El **modelo AnyLogic**
-> [`anylogic/TaxisTaha/TaxisTaha.alp`](anylogic/README.md) se abrió, compiló y ejecutó en
-> **AnyLogic 8.9.10 Personal Learning Edition**: E1, E2 y E3 terminaron sus 1050 h sin errores visibles.
-> Se subió la carpeta guardada desde el programa, con [resultados de las corridas](anylogic/TaxisTaha/RESULTADOS_ANYLOGIC.txt)
-> y [captura de E3 finalizado](anylogic/TaxisTaha/evidencias/E3_finalizado.png).
-> La animación está terminada. Consulta el [modelo animado](anylogic/TaxisTaha/TaxisTaha_animado.alp) y los [resultados de AnyLogic](#6-resultados-en-anylogic-desktop).
+> **Modelo animado disponible y probado.** Abre
+> [`anylogic/TaxisTaha/TaxisTaha_animado.alp`](anylogic/TaxisTaha/TaxisTaha_animado.alp)
+> en **AnyLogic 8.9.10 Personal Learning Edition** y ejecuta **Demo_Animacion** para ver
+> los clientes en espera, los taxis en viaje y su regreso a la base. E1, E2 y E3
+> completaron **1050 h** el **8 de diciembre de 2026**, sin errores visibles.
+> El [registro de las corridas](anylogic/TaxisTaha/RESULTADOS_ANYLOGIC.txt) contiene
+> las cifras nativas; la [validación en Python](docs/resultados_validacion.md) reúne
+> 30 réplicas por escenario con intervalos de confianza al 95 %.
 
 ---
 
@@ -117,30 +118,32 @@ usa un calentamiento de 50 h.
 
 ## 5. Estructura del proyecto
 
-```
+```text
 .
-├── README.md                              ← este archivo
-├── requirements.txt                       ← matplotlib (el motor de simulación solo usa la biblioteca estándar)
+├── README.md
+├── requirements.txt
 ├── docs/
-│   ├── diagrama_de_flujo.md               ← diagrama Mermaid + explicación paso a paso
-│   ├── resultados_validacion.md           ← tablas generadas por el script
-│   ├── resultados_validacion.csv          ← mismos resultados en CSV
-│   └── graficas/
-│       ├── transitorio_vs_estable.png     ← Unidad 3.1 / 3.3
-│       ├── comparacion_escenarios.png     ← Unidad 3.4
-│       └── probabilidades_estado_E3.png   ← p_n simulado vs. analítico vs. Taha
+│   ├── diagrama_de_flujo.md
+│   ├── resultados_validacion.md
+│   ├── resultados_validacion.csv
+│   ├── conclusiones.md
+│   └── graficas/                         # transitorio, escenarios y probabilidades E3
 ├── simulacion_python/
-│   └── validar_taha_des.py                ← DES con heapq + validación + gráficas
+│   └── validar_taha_des.py               # DES, réplicas, IC 95 % y gráficas
 └── anylogic/
-    ├── README.md                          ← cómo abrir y correr el modelo
-    ├── TaxisTaha/
-    │   ├── TaxisTaha.alp                  ← guardado en AnyLogic 8.9.10; E1, E2 y E3 ejecutados
-    │   ├── RESULTADOS_ANYLOGIC.txt         ← resultados observados de una corrida por escenario
-    │   └── evidencias/
-    │       └── E3_finalizado.png          ← captura de E3 con estado Finished
-    ├── generar_alp.py                     ← genera el .alp
-    ├── validar_alp.py                     ← valida el .alp (XML + javac + corrida vs. Taha)
-    └── guia_implementacion_anylogic.md    ← paso a paso para AnyLogic Desktop
+    ├── README.md
+    ├── guia_implementacion_anylogic.md
+    ├── agregar_animacion.py              # genera la animación 2D
+    ├── generar_alp.py                    # genera el modelo base
+    ├── validar_alp.py                    # XML, unidades y lógica Java vs. Taha
+    ├── validar_presentacion.py           # nodos, gráficas y trayectoria Java
+    └── TaxisTaha/
+        ├── TaxisTaha_animado.alp         # modelo animado de entrega
+        ├── TaxisTaha.alp                 # modelo base de referencia
+        ├── RESULTADOS_ANYLOGIC.txt
+        ├── VALIDACION_LOGICA.txt
+        ├── VALIDACION_PRESENTACION.txt
+        └── evidencias/E3_finalizado.png  # captura de la corrida del modelo base
 ```
 
 ### Cómo ejecutar la validación
@@ -152,28 +155,50 @@ python3 simulacion_python/validar_taha_des.py --replicas 50 --horizonte 2000 --c
 ```
 El script termina con código 0 si todas las medidas quedan dentro de ±5 % del libro (`--tolerancia`).
 
-## 6. Resultados en AnyLogic Desktop
+## 6. Animación y resultados en AnyLogic Desktop
 
-Ya hecho: el modelo `anylogic/TaxisTaha/TaxisTaha.alp` tiene los parámetros, los agentes `Cliente` y
-`Taxi`, el diagrama de flujo completo (Source, SelectOutput, TimeMeasureStart, Service + ResourcePool,
-TimeMeasureEnd y 2 Sink), las estadísticas con calentamiento, los dos Time Plots y los experimentos
-E1, E2 y E3.
+El [modelo animado](anylogic/TaxisTaha/TaxisTaha_animado.alp) incluye Space Markup,
+clientes azules en una lista FIFO, taxis amarillos con indicador de pasajero, recorridos
+durante el servicio, regreso a la base, indicadores y dos Time Plots. La presentación es **2D**.
+El movimiento utiliza la duración del servicio ya sorteado, sin añadir tiempos ni sorteos
+aleatorios a la lógica de colas. En E1/E2 los seis lugares visuales se reutilizan cuando la
+cola crece; el contador conserva el número real de clientes.
 
-**Comprobado el 26 de noviembre de 2026:** los tres experimentos terminaron en AnyLogic 8.9.10.
-Una corrida por escenario dio Wq = **21.026 min (E1), 9.091 min (E2) y 4.459 min (E3)**.
-El [registro completo](anylogic/TaxisTaha/RESULTADOS_ANYLOGIC.txt) incluye las demás medidas.
-Estos valores son de una corrida; la tabla de promedios de réplicas sigue pendiente.
+**Para verla:** abre el archivo en AnyLogic, haz clic derecho en **Demo_Animacion: Main** y
+elige **Run**. Los experimentos **E1**, **E2** y **E3** usan tiempo virtual para obtener resultados.
 
-**Tabla por llenar con AnyLogic** (promedio de réplicas):
+**Prueba nativa del 8 de diciembre de 2026:** los tres escenarios completaron **1050 h**
+(50 h de calentamiento y 1000 h de observación) con semilla fija 1.
 
 | Medida | E1 AnyLogic | E2 AnyLogic | E3 AnyLogic |
-|---|---|---|---|
-| Wq (min) | | | |
-| Ws (min) | | | |
-| Lq | | | |
-| Ls | | | |
-| Utilización | | | |
-| % perdidos | | | |
+|---|---:|---:|---:|
+| Wq (min) | 21.0259 | 9.0910 | 4.4593 |
+| Ws (min) | 32.9000 | 21.1069 | 16.5727 |
+| Lq | 2.76907 | 2.40040 | 1.14485 |
+| Ls | 4.33396 | 5.57203 | 4.25508 |
+| Utilización (%) | 78.2444 | 79.2908 | 77.7557 |
+| Perdidos (%) | 0.0000 | 0.0000 | 3.5260 |
+| Cola máxima de la corrida | 37 | 34 | **6** |
+
+Son **una corrida nativa por escenario**. Los promedios de 30 réplicas e IC al 95 %
+corresponden a la [validación en Python](docs/resultados_validacion.md), sección 4.
+El [registro de AnyLogic](anylogic/TaxisTaha/RESULTADOS_ANYLOGIC.txt) conserva las líneas
+de consola completas. El [modelo base](anylogic/TaxisTaha/TaxisTaha.alp) y su
+[captura histórica](anylogic/TaxisTaha/evidencias/E3_finalizado.png) permiten consultar la versión previa.
+
+Las comprobaciones repetibles del archivo están en
+[VALIDACION_LOGICA.txt](anylogic/TaxisTaha/VALIDACION_LOGICA.txt) y
+[VALIDACION_PRESENTACION.txt](anylogic/TaxisTaha/VALIDACION_PRESENTACION.txt):
+
+```bash
+python anylogic/validar_alp.py
+python anylogic/validar_presentacion.py
+```
+
+La ejecución de estos validadores requiere Python y un JDK (`java` y `javac` en `PATH`).
+Para regenerar la animación desde el modelo base: `python anylogic/agregar_animacion.py`.
+La [guía técnica](anylogic/guia_implementacion_anylogic.md) explica las ubicaciones y las unidades.
+Consulta las [conclusiones del proyecto](docs/conclusiones.md) para comparar las tres alternativas.
 
 ## 7. Fórmulas usadas (Taha, §18.6)
 
@@ -187,3 +212,4 @@ Estos valores son de una corrida; la tabla de promedios de réplicas sigue pendi
 
 - pₙ = ρⁿ/n! · p0 para n ≤ c; pₙ = ρⁿ/(c! cⁿ⁻ᶜ) · p0 para c < n ≤ N
 - λ_efec = λ(1 − p_N), Lq = Σ_{n=c+1}^{N} (n − c) pₙ, Ls = Lq + λ_efec/μ, Wq = Lq/λ_efec, Ws = Wq + 1/μ
+

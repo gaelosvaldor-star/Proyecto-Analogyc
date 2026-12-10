@@ -1,237 +1,115 @@
-# Guía de implementación en AnyLogic Desktop
+# Guía técnica del modelo animado de taxis
 
-Modelo animado de la compañía de taxis (Taha, Ej. 18.6-5 y 18.6-6) con la **Process Modeling
-Library** y **Space Markup**. Con esta guía se arma **un solo modelo parametrizado** que cubre los
-3 escenarios, cambiando solo tres parámetros.
+Archivo: [`TaxisTaha/TaxisTaha_animado.alp`](TaxisTaha/TaxisTaha_animado.alp).
+Versión comprobada: **AnyLogic 8.9.10 Personal Learning Edition**.
 
-> Probado conceptualmente con AnyLogic 8.x (PLE / University). Los nombres de propiedades pueden
-> variar un poco entre versiones. Si alguna no aparece igual, búscala en la misma sección del panel
-> *Properties*.
+## 1. Ejecutar el modelo
 
----
+Abre el archivo con `File → Open…`. En *Projects*, haz clic derecho en **Demo_Animacion: Main**
+y elige **Run** para la presentación 2D. **E1_CompaniaIndividual**, **E2_Consolidada** y
+**E3_ListaLimitada** ejecutan el mismo flujo en tiempo virtual y muestran sus cifras en *Console*.
+Cada experimento termina a las 1050 horas de modelo.
 
-## 0. Crear el modelo
+| Escenario | `numTaxis` | `tasaLlamadas` (1/h) | `limiteSistema` |
+|---|---:|---:|---:|
+| E1 | 2 | 8 | 0: sin límite |
+| E2 | 4 | 16 | 0: sin límite |
+| E3 y Demo_Animacion | 4 | 16 | 10 |
 
-1. `File → New → Model`.
-   - Nombre: `TaxisTaha`.
-   - **Model time units: `hours`**. Todo el modelo trabaja en horas.
-2. Se abre el agente `Main`. Todo lo que sigue se coloca en `Main`, salvo que se indique otro agente.
+Los otros parámetros son `mediaViajeMin = 12` y `calentamiento = 50` horas.
+El modelo empieza vacío y usa semilla fija 1.
 
-## 1. Parámetros y variables de `Main` (paleta *Agent*)
+## 2. Agentes y flujo de proceso
 
-| Elemento | Nombre | Tipo | Valor por defecto | Uso |
-|---|---|---|---|---|
-| Parameter | `numTaxis` | `int` | `4` | `c`: 2 (E1) o 4 (E2, E3) |
-| Parameter | `tasaLlamadas` | `double` | `16` | `λ` por hora: 8 (E1) o 16 (E2, E3) |
-| Parameter | `limiteSistema` | `int` | `0` | `N`: 0 = sin límite (E1, E2); 10 (E3) |
-| Parameter | `mediaViajeMin` | `double` | `12` | media del viaje en minutos |
-| Parameter | `calentamiento` | `double` | `50` | horas de calentamiento que se eliminan |
-| Variable | `llegadas` | `int` | `0` | llamadas después del calentamiento |
-| Variable | `perdidos` | `int` | `0` | clientes rechazados después del calentamiento |
-| Statistics | `statsWq` | Discrete | — | `Wq` de cada cliente (en horas) |
-| Statistics | `statsLq` | Discrete | — | muestras de `Lq(t)` (promedio en el tiempo) |
-| Statistics | `statsLs` | Discrete | — | muestras de `Ls(t)` |
+**Main** contiene el proceso, el markup, los indicadores y las gráficas.
+**Cliente** guarda `tLlegada`, `enViaje`, `inicioViaje` y `duracionViaje`.
+**Taxi** guarda su `plaza` y la referencia a su `pasajero`.
 
-Valores de los parámetros por escenario:
-
-| Escenario | `numTaxis` | `tasaLlamadas` | `limiteSistema` |
-|---|---|---|---|
-| E1: compañía individual (M/M/2):(GD/∞/∞) | 2 | 8 | 0 |
-| E2: consolidada (M/M/4):(GD/∞/∞) | 4 | 16 | 0 |
-| E3: consolidada, lista ≤ 6 (M/M/4):(GD/10/∞) | 4 | 16 | 10 |
-
-## 2. Tipos de agente
-
-### 2.1 `Cliente`
-`Process Modeling Library → Agent Type` (o el botón *New agent type* del `Source`).
-- Nombre: `Cliente`. Animación 2D: figura de persona (*People → Person*), o 3D: *Person* de la galería.
-- Variable dentro de `Cliente`: `tLlegada` (`double`, valor inicial `0`).
-
-### 2.2 `Taxi`
-- Nombre: `Taxi`. Animación: **3D Objects → Vehicles → Car** (o *Taxi* si tu versión lo incluye).
-  Escala aproximada de 0.5 para que quepa en el layout 2D.
-- Opcional: un `Oval` o `Rectangle` amarillo como figura 2D.
-
-## 3. Space Markup (paleta *Space Markup*)
-
-Dibuja en `Main`, de izquierda a derecha:
-
-| Elemento | Nombre | Configuración |
-|---|---|---|
-| `PointNode` | `nodoEntrada` | Donde aparecen las llamadas (lado izquierdo). |
-| `PointNode` | `nodoDesvio` | Abajo de la entrada: aquí van los clientes **perdidos** (E3). |
-| `RectangularNode` | `zonaEspera` | **Lista de espera**. *Attractors…* → *Arranged*, crear **6 attractors** en fila (*Choose: number of attractors = 6*). En E1 y E2 la cola puede crecer más; los clientes extra se apilan en la zona. |
-| `RectangularNode` | `baseTaxis` | **Base de los taxis**. *Attractors…* → 4 attractors (2 para E1). Ubicación *home* del `ResourcePool`. |
-| `RectangularNode` | `zonaViaje` | Destino del viaje (a la derecha). Ubicación del cliente mientras viaja. |
-| `Path` | `pathIda` | Conecta `baseTaxis` → `zonaViaje` (dibújalo de borde a borde para que se conecte). *Bidirectional*. |
-| `Path` | `pathRegreso` | Conecta `zonaViaje` → `baseTaxis`, desplazado unos píxeles para que se vea el carril de regreso (opcional; `pathIda` bidireccional basta). |
-| `Path` | `pathEntrada` | Conecta `nodoEntrada` → `zonaEspera`. |
-
-Todos deben quedar en la **misma red** (*Network*). Al seleccionar un `Path`, sus extremos deben
-verse conectados a los nodos.
-
-Vista 3D (opcional): arrastra un `3D Window` y una `Camera`. Activa *Draw 3D* en los nodos y paths.
-
-## 4. Diagrama de bloques (Process Modeling Library)
-
-```
-Source ──► SelectOutput ──T──► TimeMeasureStart ──► Service ──► TimeMeasureEnd ──► Sink
- (fuente)   (filtroLimite)        (tmsLlegada)    (servicioTaxis)  (tmeSalida)   (sinkAtendidos)
-                 │F                                     ▲
-                 ▼                                      │ (recursos)
-            Sink (sinkPerdidos)                  ResourcePool (taxis)
+```text
+fuente → filtroLimite → tmsLlegada → servicioTaxis → tmeSalida → sinkAtendidos
+                └── salida falsa → sinkPerdidos
+                                   servicioTaxis usa ResourcePool taxis
 ```
 
-### 4.1 `Source` → nombre `fuente`
-- **Arrivals defined by:** `Rate`
-- **Arrival rate:** `tasaLlamadas` `per hour` (8 o 16)
-- **Location of arrival:** `Network / GIS node` → `nodoEntrada`
-- **New agent:** `Cliente`
-- **Actions → On exit:**
-  ```java
-  agent.tLlegada = time();
-  if (time() >= calentamiento) llegadas++;
-  ```
+- **fuente (Source):** interllegada `exponential(tasaLlamadas)` en horas.
+- **filtroLimite (SelectOutput):** acepta si `limiteSistema == 0 || nSis < limiteSistema`.
+  Registra las llegadas y cuenta los rechazos del escenario E3.
+- **servicioTaxis (Service):** cola FIFO con capacidad máxima y una unidad del pool `taxis` por cliente.
+  Su tiempo de servicio es `sortearViaje((Cliente)agent)`, con la unidad **MINUTE** guardada en el `.alp`.
+- **taxis (ResourcePool):** capacidad `numTaxis`, agentes de tipo Taxi, base `baseTaxis`.
+- **tmsLlegada / tmeSalida:** delimitan el tiempo en el sistema.
+- **sinkAtendidos / sinkPerdidos:** retiran los clientes atendidos o rechazados.
 
-### 4.2 `SelectOutput` → nombre `filtroLimite`
-- **Select True output:** `If condition is true`
-- **Condition:**
-  ```java
-  limiteSistema == 0 || servicioTaxis.size() < limiteSistema
-  ```
-  `servicioTaxis.size()` es el número total de clientes en el `Service` (en lista + viajando), o sea
-  `n`. En E3, cuando `n = 10` el cliente sale por **F**.
-- Puerto **T** → `tmsLlegada`. Puerto **F** → `sinkPerdidos`.
+## 3. Unidades y servicio
 
-### 4.3 `Sink` → nombre `sinkPerdidos`
-- **Actions → On enter:**
-  ```java
-  if (time() >= calentamiento) perdidos++;
-  ```
-- Para la animación: antes de este `Sink` puedes poner un `MoveTo` hacia `nodoDesvio`, para que se
-  vea al cliente "irse a otra empresa".
+La unidad global es **Hour**. `sortearViaje` sortea una duración exponencial con media de 12 minutos,
+devuelve esa duración al Service y almacena su equivalente en horas en `Cliente.duracionViaje`.
+La trayectoria visual calcula su progreso con `time()`, `inicioViaje` y `duracionViaje`.
 
-### 4.4 `TimeMeasureStart` → nombre `tmsLlegada`
-Sin configuración adicional.
+En el XML, `Service.delayTime` conserva `Value Class="CodeUnitValue"` y `Unit = MINUTE`.
+El generador modifica el código del parámetro conservando su unidad. El validador comprueba
+explícitamente esta configuración antes de ejecutar la comparación estadística.
 
-### 4.5 `ResourcePool` → nombre `taxis`
-- **Resource type:** `Moving`
-- **Capacity defined:** `Directly`; **Capacity:** `numTaxis` (2 o 4)
-- **New resource unit:** `Taxi`
-- **Speed:** `200` *meters per second*. Es solo animación: el movimiento **no** se suma al tiempo
-  de servicio porque el `Service` no envía los recursos (ver 4.6).
-- **Home location (nodes):** `baseTaxis`
-- **Statistics:** marca *Enable utilization statistics* (o *Force statistics collection*).
-- **Actions** (animación ilustrativa del viaje):
-  - *On seize*: `unit.moveTo(zonaViaje);`
-  - *On release*: `unit.moveTo(baseTaxis);`
+## 4. Space Markup y figuras
 
-### 4.6 `Service` → nombre `servicioTaxis`
-- **Seize:** `units of the same pool`; **Resource pool:** `taxis`; **Number of units:** `1`
-- **Queue capacity:** marca ✔ **Maximum queue capacity**. Si no, AnyLogic la limita a 100 y en
-  E1 y E2 el modelo podría bloquearse.
-- **Delay time:** `exponential(1.0 / mediaViajeMin)` **minutes**
-  (la tasa en `exponential(λ)` va por minuto: media = 12 min).
-- **Send seized resources:** ✘ (desmarcado, para no alterar el tiempo de servicio)
-- **Agent location (queue):** `zonaEspera`
-- **Agent location (delay):** `zonaViaje`
-- **Queue discipline:** FIFO (por defecto)
-- **Actions → On enter delay** (el cliente acaba de obtener un taxi):
-  ```java
-  if (agent.tLlegada >= calentamiento) statsWq.add(time() - agent.tLlegada);
-  ```
+| Elemento | Uso |
+|---|---|
+| `nodoEntrada` | Ubicación de las nuevas llamadas. |
+| `nodoDesvio` | Referencia visual de la salida hacia otra central. |
+| `zonaEspera` | Seis posiciones dispuestas en fila para la cola. |
+| `zonaViaje` | Ubicación del cliente durante el servicio. |
+| `baseTaxis` | Cuatro posiciones de estacionamiento. |
 
-### 4.7 `TimeMeasureEnd` → nombre `tmeSalida`
-- **TimeMeasureStart objects:** `{ tmsLlegada }`
-- El tiempo en sistema `Ws` queda en `tmeSalida.distribution` (y `tmeSalida.dataset`).
+Los attractors se guardan con coordenadas de diseño absolutas dentro del rectángulo correspondiente.
+AnyLogic obtiene sus desplazamientos relativos al construir el nodo.
 
-### 4.8 `Sink` → nombre `sinkAtendidos`
-Sin configuración adicional.
+La figura del cliente es azul. Al tomar un taxi se activa `enViaje` y el pasajero se representa
+con un indicador verde en el automóvil. `onNewUnit` asigna una plaza al taxi; `onSeize` enlaza
+al pasajero y `onRelease` libera esa referencia. La función `Taxi.coordenada(eje)` calcula
+el desplazamiento de la figura por la escena y la devuelve a la base al quedar libre.
 
-## 5. Calentamiento y muestreo (paleta *Agent → Event*)
+El movimiento es ilustrativo y utiliza el servicio existente: no añade tiempo ni consume
+números aleatorios. En E1/E2 las figuras reutilizan los seis lugares si la cola crece;
+el contador muestra el total real. En E3 la política de admisión limita la cola a seis clientes.
 
-### 5.1 `Event` → `finCalentamiento`
-- **Trigger type:** `Timeout`; **Mode:** `Occurs once`; **Occurrence time:** `calentamiento` (horas)
-- **Action:**
-  ```java
-  statsWq.reset(); statsLq.reset(); statsLs.reset();
-  tmeSalida.distribution.reset();
-  taxis.resetStats();
-  llegadas = 0; perdidos = 0;
-  ```
+## 5. Estadísticas e indicadores
 
-### 5.2 `Event` → `muestreo` (promedios en el tiempo de Lq y Ls)
-- **Trigger type:** `Timeout`; **Mode:** `Cyclic`; **First occurrence:** `calentamiento`;
-  **Recurrence time:** `1` **minute**
-- **Action:**
-  ```java
-  statsLq.add(servicioTaxis.queueSize());
-  statsLs.add(servicioTaxis.size());
-  ```
-  El muestreo a intervalos regulares estima ∫L(t)dt / T. Con 1 minuto, el error es despreciable
-  frente a viajes de 12 min.
+`integrar()` acumula las áreas bajo Lq(t), Ls(t) y taxis ocupados(t), considerando únicamente
+el tiempo posterior al calentamiento. `actualizarIndicadores()` calcula los promedios.
+Las esperas y permanencias se registran para clientes cuya llegada ocurre después del calentamiento.
 
-## 6. Indicadores en vivo (copiar y pegar)
+| Indicador | Unidad / significado |
+|---|---|
+| `WqMin`, `WsMin` | Espera y tiempo en sistema, en minutos. |
+| `LqProm`, `LsProm` | Clientes medios en cola y en el sistema. |
+| `utilizacionPct` | Fracción media de taxis ocupados, en %. |
+| `perdidosPct` | Fracción de llamadas rechazadas, en %. |
+| `lambdaEf` | Llegadas aceptadas por hora. |
+| `colaMaxima` | Máxima cola registrada durante la corrida completa. |
+| `viajesVisuales`, `liberacionesVisuales` | Servicios iniciados y terminados, incluido el calentamiento. |
 
-Usa elementos `Text` (con *Text* dinámico `=`) o `Bar Chart`/`Pie Chart` de la paleta *Analysis*.
-Todas las medidas de tiempo se muestran en **minutos** (× 60, porque el modelo está en horas).
+`plotTransitorio` muestra Lq(t), taxis ocupados y Lq teórico en una ventana de 50 h.
+`plotEstable` muestra la convergencia de Wq, su referencia de Taha y los indicadores acumulados.
+Antes de las 50 h, los indicadores de estado estable permanecen en cero.
 
-| Indicador | Expresión Java | Valor Taha E1 / E2 / E3 |
-|---|---|---|
-| `Wq` (min) | `String.format("Wq = %.2f min", statsWq.mean() * 60)` | 21.36 / 8.94 / 4.49 |
-| `Ws` (min) | `String.format("Ws = %.2f min", tmeSalida.distribution.mean() * 60)` | 33.36 / 20.94 / 16.49 |
-| `Lq` | `String.format("Lq = %.3f", statsLq.mean())` | 2.844 / 2.386 / 1.154 |
-| `Ls` | `String.format("Ls = %.3f", statsLs.mean())` | 4.444 / 5.586 / 4.240 |
-| Utilización | `String.format("Utilización = %.1f %%", taxis.utilization() * 100)` | 80.0 / 80.0 / 77.1 |
-| % perdidos | `String.format("Perdidos = %.2f %%", llegadas > 0 ? 100.0 * perdidos / llegadas : 0)` | 0 / 0 / 3.57 |
-| `λ_efec` | `String.format("λef = %.3f /h", (llegadas - perdidos) / Math.max(time() - calentamiento, 1e-9))` | 8 / 16 / 15.428 |
-| Lista actual | `"En lista: " + servicioTaxis.queueSize()` | — |
-| Taxis ocupados | `"Taxis ocupados: " + taxis.busy() + " / " + numTaxis` | — |
-| Little (control) | `String.format("Ls/(λef·Ws) = %.3f", statsLs.mean() / ((llegadas - perdidos) / (time() - calentamiento) * tmeSalida.distribution.mean()))` | ≈ 1.000 |
+## 6. Validación y reproducción
 
-## 7. Gráficas de tiempo (Unidad 3.1 y 3.3), paleta *Analysis → Time Plot*
+El 8 de diciembre de 2026, **E1, E2 y E3 finalizaron 1050 h en AnyLogic Desktop** sin errores visibles.
+Wq fue **21.0259**, **9.0910** y **4.4593 min**, respectivamente. En E3, `colaMaxima = 6` y
+`perdidosPct = 3.5260`. Consulta el [registro de consola](TaxisTaha/RESULTADOS_ANYLOGIC.txt).
 
-### 7.1 `plotInstantaneo`: estado transitorio de las colas
-- **Data:** agrega dos *Value*:
-  - `Lq(t)`: `servicioTaxis.queueSize()`
-  - `Taxis ocupados`: `taxis.busy()`
-- **Time window:** `40` hours. **Sample data:** automáticamente cada `0.1` hours.
-- Agrega una tercera *Value* constante con el valor analítico (`2.386` en E2) como línea de referencia.
+Estas cifras son de una corrida nativa por escenario. El análisis con **30 réplicas e IC 95 %**
+está documentado en [los resultados de Python](../docs/resultados_validacion.md).
 
-### 7.2 `plotAcumulado`: convergencia al estado estable
-- **Data** (*Value*):
-  - `Wq promedio (min)`: `statsWq.count() > 0 ? statsWq.mean() * 60 : 0`
-  - `Lq promedio`: `statsLq.count() > 0 ? statsLq.mean() : 0`
-  - `Wq Taha (min)`: `8.94` (cambia según el escenario)
-- **Time window:** la corrida completa (por ejemplo, `1050` hours).
+Desde la raíz del repositorio:
 
-> Para *ver* el transitorio, haz una corrida con `calentamiento = 0` y observa cómo `Lq(t)` y
-> `Wq` acumulado suben desde 0 hasta la línea de Taha. En Python (`docs/graficas/transitorio_vs_estable.png`)
-> se observó que **E3 se estabiliza en ~1–2 h** y **E1 y E2 en ~15–20 h** (ρ/c = 0.8 sin límite). Por eso
-> el calentamiento es de 50 h.
+```bash
+pip install -r requirements.txt
+python anylogic/validar_alp.py
+python anylogic/validar_presentacion.py
+python anylogic/agregar_animacion.py --output modelo_regenerado.alp
+```
 
-### 7.3 Histograma de `Ws`
-*Analysis → Histogram*, **Data:** `tmeSalida.distribution`.
-
-## 8. Experimentos
-
-1. **Simulation** (`Simulation: Main`): *Model time → Stop at specified time*: `1050` hours.
-   Para la animación usa la velocidad ×1 a ×10. Para resultados, usa *virtual time*.
-   *Randomness:* `Fixed seed` (por ejemplo, 1) para que la corrida sea reproducible.
-2. **Escenarios:** crea tres experimentos *Simulation* (`E1`, `E2`, `E3`) cambiando solo
-   `numTaxis`, `tasaLlamadas` y `limiteSistema` en la pestaña *Parameters*.
-3. **Réplicas (Unidad 3.2):** experimento *Parameter Variation*, *Freeform*, con **10 o más
-   réplicas** por escenario. *Randomness:* `Random seed` (semillas distintas). En
-   *After simulation run* guarda `statsWq.mean()`, `statsLq.mean()`, etc. en un `Dataset` o
-   en un archivo Excel. Si tu licencia PLE no permite réplicas, corre la *Simulation* cambiando
-   manualmente la semilla (1, 2, …, 10) y anota los resultados en la tabla del README.
-4. Compara los promedios y los IC al 95 % contra la tabla de Taha y contra
-   `docs/resultados_validacion.md` (resultados de Python).
-
-## 9. Lista de verificación final
-
-- [ ] Las corridas de E1, E2 y E3 dan `Wq` dentro de ±5 % del libro (21.36 / 8.94 / 4.49 min).
-- [ ] En E3, `% perdidos` ≈ 3.57 % y la lista de espera nunca muestra más de 6 clientes.
-- [ ] La cola del `Service` tiene *Maximum queue capacity* marcado.
-- [ ] La Ley de Little da ≈ 1.000.
-- [ ] Las capturas de la animación 2D y 3D y de los Time Plots están en `docs/capturas/`.
+Los dos validadores requieren Python y un JDK en `PATH`. El primero verifica la lógica extraída
+durante 20 000 h posteriores al calentamiento; el segundo verifica las posiciones, las dimensiones
+de las gráficas y el código de trayectoria de los cuatro taxis.

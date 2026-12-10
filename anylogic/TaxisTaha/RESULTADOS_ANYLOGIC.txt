@@ -1,44 +1,28 @@
-COMPROBACION EN ANYLOGIC DESKTOP
-Fecha: 26 de noviembre de 2026
-Aplicacion: AnyLogic 8.9.10 Personal Learning Edition
-Modelo: TaxisTaha.alp
-Repositorio de origen: gaelosvaldor-star/Proyecto-Analogyc
-Rama de origen: ccr-c0a3907d-vjng7x
+PRUEBA NATIVA EN ANYLOGIC DESKTOP
+Fecha: 8 de diciembre de 2026.
+Programa: AnyLogic 8.9.10 Personal Learning Edition.
+Modelo: TaxisTaha_animado.alp (versión guardada como TaxisTaha_Animacion.alp durante las pruebas).
 
-El modelo del repositorio se abrio y compilo correctamente en AnyLogic.
-Se ejecutaron E1_CompaniaIndividual, E2_Consolidada y E3_ListaLimitada.
-En los tres se observo el estado Finished, sin errores visibles de ejecucion.
-Cada corrida tiene un horizonte de 1050 horas: 50 de calentamiento y 1000
-de observacion. Se uso el modo Virtual para terminar las corridas.
+Compilación: Build completed successfully.
+E1, E2 y E3 finalizaron 1050 horas de modelo sin errores visibles de ejecución.
+Semilla fija: 1. Calentamiento: 50 h. Observación: 1000 h.
 
-RESULTADOS OBSERVADOS AL FINALIZAR
-Valores redondeados tal como aparecen en la interfaz. Una corrida por escenario.
+Líneas copiadas de la consola de AnyLogic al finalizar cada experimento:
 
-Medida                       E1           E2           E3
-Taxis                         2            4            4
-Llamadas por hora             8           16           16
-Limite del sistema         sin limite   sin limite      10
-WqMin (min)                  21.026        9.091        4.459
-WsMin (min)                  32.900       21.107       16.573
-LqProm                        2.769        2.401        1.145
-LsProm                        4.334        5.572        4.255
-utilizacionPct               78.244       79.294       77.755
-perdidosPct                   0.000        0.000        3.526
-lambdaEf (por hora)           7.902       15.830       15.404
+RESULTADO TaxisTaha : E1 (M/M/2):(GD/inf/inf) | t=1050.0 h | Wq=21.0259 min | Ws=32.9000 min | Lq=2.76907 | Ls=4.33396 | Util=78.2444 % | Perdidos=0.0000 % | ColaMax=37 | Viajes=8303 | Regresos=8301
 
-Referencia Wq de la tabla de Taha en el README del repositorio:
-E1: 21.36 min; E2: 8.94 min; E3: 4.49 min.
-Estos resultados corresponden a una comprobacion de funcionamiento;
-la comparacion estadistica final requiere varias replicas por escenario.
+RESULTADO TaxisTaha : E2 (M/M/4):(GD/inf/inf) | t=1050.0 h | Wq=9.0910 min | Ws=21.1069 min | Lq=2.40040 | Ls=5.57203 | Util=79.2908 % | Perdidos=0.0000 % | ColaMax=34 | Viajes=16626 | Regresos=16624
 
-ARCHIVOS DE ESTA CARPETA
-TaxisTaha.alp: modelo guardado desde AnyLogic 8.9.10 despues de las pruebas.
-evidencias/E3_finalizado.png: captura de E3 con estado Finished y resultados.
-RESULTADOS_ANYLOGIC.txt: este registro de las corridas.
+RESULTADO TaxisTaha : E3 (M/M/4):(GD/10/inf) | t=1050.0 h | Wq=4.4593 min | Ws=16.5727 min | Lq=1.14485 | Ls=4.25508 | Util=77.7557 % | Perdidos=3.5260 % | ColaMax=6 | Viajes=16174 | Regresos=16170
 
-Para abrir: File > Open > TaxisTaha.alp en AnyLogic 8.9.10 o compatible.
-El archivo fue convertido al formato 8.9.10 al guardarlo en el programa.
-El modelo original permanece disponible en el repositorio de origen.
+Viajes y Regresos son contadores visuales de toda la corrida, incluido el
+calentamiento. Su diferencia corresponde a los taxis ocupados al finalizar.
+ColaMax registra la cola máxima observada en toda la corrida.
 
-Pendientes del proyecto: agregar Space Markup y animacion de clientes/taxis,
-realizar replicas y completar el reporte final que solicite el profesor.
+Las cifras son de una corrida por escenario, no de un estudio de réplicas.
+Wq coincide con los valores observados previamente en el modelo base:
+21.026 min (E1), 9.091 min (E2), 4.459 min (E3).
+
+La prueba visual mostró clientes en espera, taxis desplazándose durante el
+servicio e indicador verde de pasajero. E1/E2 no limitan la cola; en E3 se
+comprobó ColaMax=6. El movimiento usa la duración del servicio en minutos.

@@ -34,7 +34,7 @@ flowchart TD
     G2 -- "Sí" --> H
 
     H["Asignar taxi (seize de ResourcePool)<br/>ocupados = ocupados + 1<br/>Wq = time() - tLlegada"] --> I
-    I[["Viaje de servicio<br/>duración ~ Exp(media 12 min)<br/>taxi recorre el Path de viaje"]] --> J
+    I[["Viaje de servicio<br/>duración ~ Exp(media 12 min)<br/>taxi recorre la trayectoria visual"]] --> J
     J["Fin del viaje: liberar taxi (release)<br/>Ws = time() - tLlegada (TimeMeasureEnd)<br/>n = n - 1"] --> K{"¿Hay clientes<br/>en la lista?"}
     K -- "Sí" --> H2["El taxi toma al primero de la lista<br/>(FIFO)"]
     H2 --> H
@@ -66,7 +66,7 @@ flowchart TD
    Si no, entra a la **lista de espera FIFO**: el primero en llamar es el primero en ser atendido.
 6. **Asignación del taxi.** En el momento del *seize* se calcula `Wq = time() − tLlegada`.
 7. **Viaje (servicio).** El taxi se ocupa durante un tiempo `Exp(μ)` con media de 12 min
-   (`μ = 5` viajes/h). En la animación, el taxi recorre el `Path` de viaje.
+   (`μ = 5` viajes/h). En la animación, el taxi recorre una trayectoria calculada con la duración del servicio.
 8. **Liberación.** Al terminar el viaje se calcula `Ws = time() − tLlegada` (`TimeMeasureEnd`),
    el cliente sale por el `Sink` de atendidos y `n` disminuye en 1. Si hay clientes en la lista,
    el taxi toma al primero (paso 6). Si no, regresa a la base y `ocupados` disminuye en 1.
@@ -89,7 +89,7 @@ flowchart TD
 | Paso del diagrama | Bloque / elemento AnyLogic |
 |---|---|
 | 2. Llegadas | `Source` (`Rate` = 8 o 16 *per hour*), nuevo agente `Cliente` |
-| 3. Límite N | `SelectOutput` (condición `limiteSistema == 0 \|\| servicioTaxis.size() < limiteSistema`) |
+| 3. Límite N | `SelectOutput` (condición `limiteSistema == 0 \|\| nSis < limiteSistema`) |
 | 3. Perdidos | `Sink` `sinkPerdidos` |
 | 4. Registro | `TimeMeasureStart` `tmsLlegada` |
 | 5–8. Cola + viaje | `Service` `servicioTaxis` (cola FIFO de capacidad máxima + delay `exponential(1.0/12)` min) |
@@ -97,3 +97,4 @@ flowchart TD
 | 8. Fin | `TimeMeasureEnd` `tmeSalida` → `Sink` `sinkAtendidos` |
 
 Detalle completo: [`anylogic/guia_implementacion_anylogic.md`](../anylogic/guia_implementacion_anylogic.md).
+

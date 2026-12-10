@@ -1,0 +1,6 @@
+OK: zonaEspera, 6 posiciones dentro del nodo
+OK: baseTaxis, 4 posiciones dentro del nodo
+OK: area de grafica y leyenda: plotTransitorio
+OK: area de grafica y leyenda: plotEstable
+OK: trayecto de los 4 taxis, posiciones finitas, salida y regreso a la base
+RESULTADO: estructura espacial y trayectoria correctas
