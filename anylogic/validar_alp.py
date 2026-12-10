@@ -15,6 +15,7 @@ Requiere un JDK (javac/java) en el PATH.
 
 Uso:
     python3 anylogic/validar_alp.py
+    python3 anylogic/validar_alp.py anylogic/TaxisTaha/TaxisTaha_animado.alp
 """
 
 from __future__ import annotations
@@ -28,6 +29,8 @@ import xml.etree.ElementTree as ET
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 ALP = os.path.join(AQUI, "TaxisTaha", "TaxisTaha.alp")
+if len(sys.argv) > 1:  # permite validar otra variante: validar_alp.py ruta/al/modelo.alp
+    ALP = os.path.abspath(sys.argv[1])
 
 TAHA = {  # Wq (min), Lq, Ws (min), Ls, % perdidos
     "E1_CompaniaIndividual": (21.36, 2.844, 33.36, 4.444, 0.0),

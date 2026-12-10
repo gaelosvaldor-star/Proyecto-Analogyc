@@ -69,6 +69,34 @@ Consulta el [registro completo](TaxisTaha/RESULTADOS_ANYLOGIC.txt).
 
 (El código Java extraído del `.alp`, ejecutado durante 20 000 h. La función `teorico(k)` reproduce a Taha con error < 0.2 %.)
 
+## Animación (versión experimental, por probar en AnyLogic)
+
+`agregar_animacion.py` toma el modelo que ya funciona (`TaxisTaha.alp`, guardado en 8.9.10) y crea
+**dos variantes animadas**, sin modificar el original:
+
+| Archivo | Diferencia |
+|---|---|
+| `TaxisTaha/TaxisTaha_animado.alp` | **Variante A**: probar primero |
+| `TaxisTaha/TaxisTaha_animado_alt.alp` | **Variante B**: solo si la A da error al abrir |
+
+Solo cambia cómo se guardan las posiciones fijas ("attractors") dentro de los nodos. Ese detalle del
+formato 8.9 no se pudo verificar sin AnyLogic.
+
+Qué agregan, debajo de las gráficas:
+- `nodoEntrada`: donde aparece cada llamada.
+- `zonaEspera`: lista de espera FIFO con 6 lugares.
+- `zonaViaje`: clientes y taxis en viaje.
+- `baseTaxis`: taxis libres.
+- Cada cliente se ve como **●** azul y cada taxi como **■ TAXI** naranja. Al tomar un viaje, el taxi
+  pasa a la zona de viaje; al terminar, regresa a la base.
+
+Cómo probar:
+1. Abre `TaxisTaha_animado.alp`, corre **E3_ListaLimitada** a velocidad ×1–×10 y observa la animación.
+2. Si abre y se ve bien: guarda (`File → Save`) y toma capturas para `evidencias/`.
+3. Si da error: anota el mensaje completo y prueba `TaxisTaha_animado_alt.alp`.
+4. Las figuras 3D (persona y automóvil) se agregan a mano en AnyLogic: arrastra el objeto 3D dentro
+   de los agentes `Cliente` y `Taxi`. AnyLogic copia los archivos `.dae` a la carpeta del modelo.
+
 ## Pendiente dentro de AnyLogic (animación)
 
 El `.alp` todavía **no** incluye Space Markup ni la animación de clientes y taxis.
