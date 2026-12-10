@@ -10,7 +10,7 @@
 > **AnyLogic 8.9.10 Personal Learning Edition**: E1, E2 y E3 terminaron sus 1050 h sin errores visibles.
 > Se subió la carpeta guardada desde el programa, con [resultados de las corridas](anylogic/TaxisTaha/RESULTADOS_ANYLOGIC.txt)
 > y [captura de E3 finalizado](anylogic/TaxisTaha/evidencias/E3_finalizado.png).
-> Siguen pendientes la animación con Space Markup y las réplicas en AnyLogic (ver [§6](#6-estado-y-pendientes-en-anylogic-desktop)).
+> La animación está terminada. Consulta el [modelo animado](anylogic/TaxisTaha/TaxisTaha_animado.alp) y los [resultados de AnyLogic](#6-resultados-en-anylogic-desktop).
 
 ---
 
@@ -18,7 +18,7 @@
 
 | Unidad | Requisito | Dónde se cubre |
 |---|---|---|
-| **4.2** (principal) | Línea de espera de **varios servidores** con animación en AnyLogic | `anylogic/TaxisTaha/TaxisTaha.alp` (animación pendiente) y `anylogic/guia_implementacion_anylogic.md` |
+| **4.2** (principal) | Línea de espera de **varios servidores** con animación en AnyLogic | [Modelo animado](anylogic/TaxisTaha/TaxisTaha_animado.alp) y `anylogic/guia_implementacion_anylogic.md` |
 | **2** | Validación: simulado vs. resultados analíticos exactos del libro | `simulacion_python/validar_taha_des.py` → `docs/resultados_validacion.md` |
 | **3.1** | Estado transitorio vs. estado estable | `docs/graficas/transitorio_vs_estable.png` |
 | **3.2** | Análisis estadístico de estado estable (replicación/eliminación, IC 95 %) | sección 2 de la salida del script |
@@ -152,7 +152,7 @@ python3 simulacion_python/validar_taha_des.py --replicas 50 --horizonte 2000 --c
 ```
 El script termina con código 0 si todas las medidas quedan dentro de ±5 % del libro (`--tolerancia`).
 
-## 6. Estado y pendientes en AnyLogic Desktop
+## 6. Resultados en AnyLogic Desktop
 
 Ya hecho: el modelo `anylogic/TaxisTaha/TaxisTaha.alp` tiene los parámetros, los agentes `Cliente` y
 `Taxi`, el diagrama de flujo completo (Source, SelectOutput, TimeMeasureStart, Service + ResourcePool,
@@ -163,15 +163,6 @@ E1, E2 y E3.
 Una corrida por escenario dio Wq = **21.026 min (E1), 9.091 min (E2) y 4.459 min (E3)**.
 El [registro completo](anylogic/TaxisTaha/RESULTADOS_ANYLOGIC.txt) incluye las demás medidas.
 Estos valores son de una corrida; la tabla de promedios de réplicas sigue pendiente.
-
-| # | Tarea | Peso aprox. | Referencia |
-|---|---|---|---|
-| 1 | **Completado:** abrir, compilar y ejecutar E1, E2 y E3 en AnyLogic 8.9.10, sin errores visibles | 5 % | `anylogic/TaxisTaha/RESULTADOS_ANYLOGIC.txt` |
-| 2 | Space Markup: `nodoEntrada`, `nodoDesvio`, `zonaEspera` (*Arranged*, 6 attractors), `baseTaxis`, `zonaViaje` y `Path`; asignarlos a `fuente`, `servicioTaxis` y `taxis` | 8 % | Guía §3–4 |
-| 3 | Figuras 3D: persona para `Cliente` y automóvil para `Taxi`; ventana 3D | 3 % | Guía §2 |
-| 4 | Parameter Variation con ≥ 10 réplicas por escenario; llenar la tabla AnyLogic vs. Taha vs. Python | 6 % | Guía §8 |
-| 5 | Capturas de la animación 2D y 3D y de las gráficas (`docs/capturas/`); video corto de la corrida | 4 % | Guía §9 |
-| 6 | Conclusiones finales y reporte (comparación de las 3 alternativas, recomendación al inversionista) | 4 % | — |
 
 **Tabla por llenar con AnyLogic** (promedio de réplicas):
 
