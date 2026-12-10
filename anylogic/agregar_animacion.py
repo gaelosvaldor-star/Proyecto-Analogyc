@@ -191,13 +191,38 @@ for n,t,d in [('enViaje','boolean','false'),('inicioViaje','double','0'),('durac
 variable(taxi,'plaza','int','0');variable(taxi,'pasajero','Cliente','null')
 function(main,'sortearViaje','double',
     'double d = exponential(1.0 / mediaViajeMin);\nagent.inicioViaje = time();\nagent.duracionViaje = d / 60.0;\nreturn d;', [('agent','Cliente')])
-function(taxi,'coordenada','double','''double bx = 247.5 + 95.0 * plaza;
-if (pasajero == null) return eje == 0 ? bx : 556;
-double p = Math.max(0, Math.min(0.999999, (time() - pasajero.inicioViaje) / Math.max(1e-12, pasajero.duracionViaje)));
-double[] xs = {bx, bx, 980, 980, bx, bx};
-double[] ys = {556, 348, 348, 508, 508, 556};
-double q = p * 5; int k = Math.min(4, (int)q); double f = q-k;
-return eje == 0 ? xs[k] + f*(xs[k+1]-xs[k]) : ys[k] + f*(ys[k+1]-ys[k]);''',[('eje','int')])
+function(taxi,'coordenada','double','''// Posición del taxi (eje 0 = x, eje 1 = y) sobre el circuito de calles.
+// Ruta de un solo sentido, siempre por el centro de las calles (no cruza la isla):
+// base -> calle inferior -> calle izquierda -> calle superior -> calle derecha
+//      -> calle inferior -> base
+// El avance es proporcional a la distancia recorrida (velocidad constante) y dura
+// exactamente el tiempo de servicio sorteado, así que no altera las estadísticas.
+double bx = 247.5 + 95.0 * plaza;   // lugar del taxi en la base
+double yBase = 556;                 // centro de la base
+double yInf = 507.5;                // centro de la calle inferior   (480-535)
+double ySup = 347.5;                // centro de la calle superior   (320-375)
+double xIzq = 137.5;                // centro de la calle izquierda  (110-165)
+double xDer = 982.5;                // centro de la calle derecha    (955-1010)
+if (pasajero == null) return eje == 0 ? bx : yBase;
+double[] xs = {bx, bx, xIzq, xIzq, xDer, xDer, bx, bx};
+double[] ys = {yBase, yInf, yInf, ySup, ySup, yInf, yInf, yBase};
+int tramos = xs.length - 1;
+double[] largo = new double[tramos];
+double total = 0;
+for (int i = 0; i < tramos; i++) {
+    largo[i] = Math.hypot(xs[i + 1] - xs[i], ys[i + 1] - ys[i]);
+    total += largo[i];
+}
+double p = Math.max(0, Math.min(1, (time() - pasajero.inicioViaje) / Math.max(1e-12, pasajero.duracionViaje)));
+double d = p * total;
+for (int i = 0; i < tramos; i++) {
+    if (d <= largo[i] || i == tramos - 1) {
+        double f = largo[i] > 0 ? Math.min(1, d / largo[i]) : 1;
+        return eje == 0 ? xs[i] + f * (xs[i + 1] - xs[i]) : ys[i] + f * (ys[i + 1] - ys[i]);
+    }
+    d -= largo[i];
+}
+return eje == 0 ? bx : yBase;''',[('eje','int')])
 
 # Native figures also have extrusion heights, so they can be viewed in 3D.
 for c in [cli,taxi]:

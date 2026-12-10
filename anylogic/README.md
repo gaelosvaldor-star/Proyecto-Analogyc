@@ -16,11 +16,19 @@ de 2026, E1, E2 y E3 completaron 1050 horas sin errores visibles de ejecución.
 ## Contenido de la animación 2D
 
 - Clientes azules en la lista FIFO; taxis amarillos con indicador verde de pasajero.
-- Taxis que recorren la escena durante el servicio y vuelven a la base al quedar libres.
+- Taxis que recorren el circuito de calles durante el servicio y vuelven a la base al quedar libres.
 - Space Markup: `nodoEntrada`, `nodoDesvio`, `zonaEspera`, `zonaViaje` y `baseTaxis`.
 - Seis attractors de espera y cuatro lugares de estacionamiento con coordenadas dentro de sus nodos.
 - Indicadores de clientes en cola, taxis ocupados, espera media y llamadas perdidas.
 - `plotTransitorio` y `plotEstable`, con las referencias analíticas de Taha.
+
+**Ruta de los taxis (corregida el 9 de diciembre de 2026).** La función `coordenada(eje)` del agente
+`Taxi` lleva el taxi por el centro de las calles, en un solo sentido: base → calle inferior → calle
+izquierda → calle superior → calle derecha → calle inferior → base. Antes subía en línea recta desde
+la base hasta la calle superior: cruzaba la acera y la isla y parecía saltar entre las calles
+paralelas. Además, cada tramo duraba 1/5 del viaje, así que la velocidad cambiaba. Ahora el avance
+es proporcional a la distancia, con velocidad constante. `validar_presentacion.py` comprueba que
+cada posición quede sobre una calle (o en la salida de la base) y nunca sobre la isla.
 
 Los recorridos usan el tiempo de servicio ya sorteado. No agregan tiempo de traslado ni sorteos
 aleatorios a la lógica de colas. En E1/E2 la cola puede superar seis clientes: los lugares visuales

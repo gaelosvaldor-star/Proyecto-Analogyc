@@ -41,7 +41,12 @@ java='''public class PruebaTrayecto {
    for(int k=0;k<=1000;k++){
     t.reloj=k/1000.0;
     double x=t.coordenada(0),y=t.coordenada(1);
-    if(!Double.isFinite(x)||!Double.isFinite(y)||x<200||x>1000||y<340||y>560)throw new AssertionError("limites");
+    if(!Double.isFinite(x)||!Double.isFinite(y))throw new AssertionError("no finita");
+    boolean calle=(x>=110&&x<=1010&&((y>=320&&y<=375)||(y>=480&&y<=535)))   // calles superior e inferior
+                ||(y>=320&&y<=535&&((x>=110&&x<=165)||(x>=955&&x<=1010)))   // calles izquierda y derecha
+                ||(y>=535&&y<=572&&Math.abs(x-bx)<1e-9);                      // salida/entrada de la base
+    boolean isla=x>185&&x<915&&y>390&&y<455;
+    if(!calle||isla)throw new AssertionError("fuera de la calle en ("+x+","+y+")");
     if(Math.abs(y-556)>1)cambios++;
    }
    t.pasajero=null;

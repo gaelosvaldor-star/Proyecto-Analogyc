@@ -31,6 +31,7 @@ En AnyLogic 8.9.10 se completó **una corrida de 1050 h por escenario**, con sem
 La animación conserva los tiempos de espera del modelo base y el máximo de cola de E3 fue seis.
 El movimiento usa el servicio ya sorteado, por lo que no añade tiempos de traslado ni sorteos.
 
-Fuentes internas: [validación estadística](resultados_validacion.md),
+Fuentes internas: [solución analítica paso a paso](solucion_analitica.md),
+[validación estadística](resultados_validacion.md),
 [registro de AnyLogic](../anylogic/TaxisTaha/RESULTADOS_ANYLOGIC.txt) y
 [diagrama del proceso](diagrama_de_flujo.md).

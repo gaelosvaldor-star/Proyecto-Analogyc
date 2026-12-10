@@ -20,7 +20,7 @@
 | Unidad | Requisito | Dónde se cubre |
 |---|---|---|
 | **4.2** (principal) | Línea de espera de **varios servidores** con animación en AnyLogic | [Modelo animado](anylogic/TaxisTaha/TaxisTaha_animado.alp) y `anylogic/guia_implementacion_anylogic.md` |
-| **2** | Validación: simulado vs. resultados analíticos exactos del libro | `simulacion_python/validar_taha_des.py` → `docs/resultados_validacion.md` |
+| **2** | Validación: simulado vs. resultados analíticos exactos del libro | [Solución analítica paso a paso](docs/solucion_analitica.md), `simulacion_python/validar_taha_des.py` → `docs/resultados_validacion.md` |
 | **3.1** | Estado transitorio vs. estado estable | `docs/graficas/transitorio_vs_estable.png` |
 | **3.2** | Análisis estadístico de estado estable (replicación/eliminación, IC 95 %) | sección 2 de la salida del script |
 | **3.3** | Gráficas de tiempo: `Lq(t)`, `Wq`, utilización | `docs/graficas/transitorio_vs_estable.png` y Time Plots de AnyLogic |
@@ -123,6 +123,7 @@ usa un calentamiento de 50 h.
 ├── README.md
 ├── requirements.txt
 ├── docs/
+│   ├── solucion_analitica.md            # desarrollo analítico paso a paso de E1, E2 y E3
 │   ├── diagrama_de_flujo.md
 │   ├── resultados_validacion.md
 │   ├── resultados_validacion.csv
@@ -160,6 +161,8 @@ El script termina con código 0 si todas las medidas quedan dentro de ±5 % del 
 El [modelo animado](anylogic/TaxisTaha/TaxisTaha_animado.alp) incluye Space Markup,
 clientes azules en una lista FIFO, taxis amarillos con indicador de pasajero, recorridos
 durante el servicio, regreso a la base, indicadores y dos Time Plots. La presentación es **2D**.
+Los taxis recorren el circuito de calles en un solo sentido (base → calle inferior → izquierda →
+superior → derecha → inferior → base) a velocidad constante, sin cruzar la isla central.
 El movimiento utiliza la duración del servicio ya sorteado, sin añadir tiempos ni sorteos
 aleatorios a la lógica de colas. En E1/E2 los seis lugares visuales se reutilizan cuando la
 cola crece; el contador conserva el número real de clientes.
@@ -198,7 +201,8 @@ python anylogic/validar_presentacion.py
 La ejecución de estos validadores requiere Python y un JDK (`java` y `javac` en `PATH`).
 Para regenerar la animación desde el modelo base: `python anylogic/agregar_animacion.py`.
 La [guía técnica](anylogic/guia_implementacion_anylogic.md) explica las ubicaciones y las unidades.
-Consulta las [conclusiones del proyecto](docs/conclusiones.md) para comparar las tres alternativas.
+Consulta la [solución analítica paso a paso](docs/solucion_analitica.md) y las
+[conclusiones del proyecto](docs/conclusiones.md) para comparar las tres alternativas.
 
 ## 7. Fórmulas usadas (Taha, §18.6)
 
