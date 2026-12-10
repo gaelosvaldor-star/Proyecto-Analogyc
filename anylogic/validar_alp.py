@@ -107,8 +107,10 @@ def main() -> None:
 
     exps = {}
     for e in raiz.find("Model/Experiments"):
+        # AnyLogic guarda también los parámetros sin valor (= valor por defecto): se omiten
         exps[e.findtext("Name")] = {p.findtext("ParameterName"): p.findtext("ParameterValue/Code")
-                                    for p in e.find("Parameters")}
+                                    for p in e.find("Parameters")
+                                    if (p.findtext("ParameterValue/Code") or "").strip()}
     print("   experimentos:", exps)
 
     # --- arnés Java ---
